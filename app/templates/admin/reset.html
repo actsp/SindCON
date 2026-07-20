@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="form-card border border-danger">
+  <h1 class="page-title text-danger">Resetar base do condomínio</h1>
+  <p class="text-muted">
+    Esta ação apaga todos os registros operacionais, históricos, auditorias, logins, usuários extras, manutenções,
+    compras, pendências, ocorrências, agenda, ativos, fornecedores, automações e webhooks do condomínio atual.
+  </p>
+  <div class="alert alert-warning">
+    Serão preservados apenas o condomínio atual e o usuário administrador logado, para que você possa continuar acessando o sistema.
+  </div>
+  <form method="post" class="modal-form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="full">
+      Digite <strong>RESETAR</strong> para confirmar
+      <input class="form-control mt-2" name="confirmation" autocomplete="off" required>
+    </label>
+    <div class="full d-flex gap-2 flex-wrap">
+      <button class="btn btn-danger" type="submit"><i class="bi bi-trash3"></i> Apagar tudo e começar limpo</button>
+      <a class="btn btn-light" href="{{ url_for('admin.dashboard') }}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

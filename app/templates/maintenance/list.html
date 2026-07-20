@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Manutencoes</h1>
+    <p class="text-muted mb-0">Acompanhe, edite ou exclua registros em tabela ou Kanban.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <div class="btn-group" role="group" aria-label="Visualizacao">
+      <button class="btn btn-outline-secondary maintenance-view-btn" data-view="table" type="button"><i class="bi bi-table"></i> Tabela</button>
+      <button class="btn btn-outline-secondary maintenance-view-btn" data-view="kanban" type="button"><i class="bi bi-kanban"></i> Kanban</button>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('maintenance.create_order') }}"><i class="bi bi-plus"></i> Nova</a>
+  </div>
+</div>
+
+<div class="filter-scroll mb-3">
+  <a class="btn btn-sm btn-outline-secondary {% if not active_status %}active{% endif %}" href="{{ url_for('maintenance.list_orders') }}">Todas</a>
+  {% for column in columns %}
+  <a class="btn btn-sm btn-outline-secondary {% if active_status == column.status %}active{% endif %}" href="?status={{ column.status }}">{{ column.label }}</a>
+  {% endfor %}
+</div>
+
+<section id="maintenanceTableView" class="maintenance-view" data-default-view="{{ preferred_view }}">
+  <div class="data-card">
+    <table class="erp-table maintenance-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Manutencao</th>
+          <th>Local</th>
+          <th>Prioridade</th>
+          <th>Responsavel</th>
+          <th>Status</th>
+          <th>Versao</th>
+          <th>Prazo</th>
+          <th>Acoes</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for order in orders %}
+        <tr>
+          <td>#{{ order.id }}</td>
+          <td>
+            {% if order.cover_image %}
+            <a class="maintenance-thumb" href="{{ url_for('maintenance.detail', order_id=order.id) }}">
+              <img src="{{ url_for('uploaded_file', filename=order.cover_image) }}" alt="Foto da manutencao {{ order.id }}">
+            </a>
+            {% endif %}
+            <a href="{{ url_for('maintenance.detail', order_id=order.id) }}">{{ order.title }}</a>
+            <div class="small text-muted">{{ order.category }} · {{ order.service_type }}</div>
+          </td>
+          <td>{{ order.location.name }}</td>
+          <td><span class="status priority-{{ order.priority }}">{{ order.priority }}</span></td>
+          <td>{% if order.responsible_type == 'construtora' %}Construtora{% elif order.assigned_to %}{{ order.assigned_to.name }}{% else %}-{% endif %}</td>
+          <td>
+            <form method="post" action="{{ url_for('maintenance.update_order_status', order_id=order.id) }}" class="maintenance-status-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="version" value="{{ order.version }}">
+              <select class="form-select form-select-sm" name="status" onchange="this.form.submit()">
+                {% for column in columns %}
+                <option value="{{ column.status }}" {% if order.status == column.status %}selected{% endif %}>{{ column.label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td>{{ order.version }}</td>
+          <td>{{ order.due_date.strftime('%d/%m/%Y') if order.due_date else "-" }}</td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              <a class="btn btn-sm btn-outline-primary" title="Editar" href="{{ url_for('maintenance.edit_order', order_id=order.id) }}"><i class="bi bi-pencil"></i></a>
+              <form method="post" action="{{ url_for('maintenance.delete_order', order_id=order.id) }}" onsubmit="return confirm('Excluir esta manutencao definitivamente?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger" title="Excluir" type="submit"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9">Nenhuma manutencao localizada.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="maintenanceKanbanView" class="maintenance-view">
+  <div class="kanban-board" id="kanbanBoard">
+  {% for column in columns %}
+    <section class="kanban-column" data-column-id="{{ column.id }}" data-status="{{ column.status }}">
+      <header><span>{{ column.label }}</span><span class="badge text-bg-secondary count">0</span></header>
+      <div class="kanban-dropzone">
+      {% for order in orders if order.kanban_column_id == column.id or order.status == column.status %}
+        <article class="kanban-card priority-{{ order.priority }}" draggable="true" data-id="{{ order.id }}" data-version="{{ order.version }}">
+          <div class="small text-muted">#{{ order.id }} · {{ order.location.name }}</div>
+          {% if order.cover_image %}
+          <div class="maintenance-kanban-photo"><img src="{{ url_for('uploaded_file', filename=order.cover_image) }}" alt="Foto da manutencao {{ order.id }}"></div>
+          {% endif %}
+          <strong>{{ order.title }}</strong>
+          <p>{{ order.description[:90] }}</p>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="badge text-bg-light">{{ order.priority }}</span>
+            <small class="text-muted">v{{ order.version }}</small>
+          </div>
+          <div class="d-flex gap-1 mt-2">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('maintenance.detail', order_id=order.id) }}">Abrir</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('maintenance.edit_order', order_id=order.id) }}">Editar</a>
+          </div>
+        </article>
+      {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/maintenance_view.js') }}"></script>
+<script src="{{ url_for('static', filename='js/kanban.js') }}"></script>
+{% endblock %}

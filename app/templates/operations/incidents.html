@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<div class="d-flex justify-content-between"><div><h1 class="page-title">Ocorrências</h1><p class="text-muted">Registros de ocorrências e infrações.</p></div><button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newModal">+ Nova Ocorrência</button></div>
+<div class="data-card"><table class="erp-table"><thead><tr><th>Tipo</th><th>Descrição</th><th>Prioridade</th><th>Local/Unidade</th><th>Data</th><th>Status</th><th>Medidas</th></tr></thead><tbody>
+{% for x in rows %}<tr><td>{{x.incident_type}}</td><td>{{x.description}}</td><td>{{x.priority}}</td><td>{{x.location or '-'}} / {{x.unit or '-'}}</td><td>{{x.occurred_date}}</td><td>{{x.status}}</td><td>{% if x.verbal_warning %}Verbal {% endif %}{% if x.written_warning %}Escrita {% endif %}{% if x.fine %}Multa{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="text-center p-5 text-muted">Nenhuma ocorrência encontrada.</td></tr>{% endfor %}</tbody></table></div>
+<div class="modal fade" id="newModal"><div class="modal-dialog modal-xl"><form method="post" class="modal-content"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="modal-header"><h2>Nova Ocorrência</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body modal-form-grid">
+<label>Tipo<select name="incident_type" class="form-select"><option>Convivência</option><option>Segurança</option><option>Barulho</option><option>Dano</option></select></label>
+<label>Status<select name="status" class="form-select"><option>aberta</option><option>em_analise</option><option>concluida</option></select></label>
+<label>Prioridade<select name="priority" class="form-select"><option value="baixa">Baixa</option><option value="media" selected>Media</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></label>
+<label>Data *<input type="date" name="occurred_date" required class="form-control"></label><label>Horário<input type="time" name="occurred_time" class="form-control"></label>
+<label class="full">Descrição *<textarea name="description" required class="form-control"></textarea></label><label>Local<input name="location" class="form-control"></label><label>Unidade<input name="unit" class="form-control"></label><label>Morador<input name="resident" class="form-control"></label><label>Visitante/Prestador<input name="visitor_provider" class="form-control"></label>
+<div class="full"><label class="me-3"><input type="checkbox" name="verbal_warning"> Advertência verbal</label><label class="me-3"><input type="checkbox" name="written_warning"> Advertência escrita</label><label><input type="checkbox" name="fine"> Multa</label></div>
+<label class="full">Notas internas<textarea name="internal_notes" class="form-control"></textarea></label></div>
+<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-dark">Salvar</button></div></form></div></div>{% endblock %}

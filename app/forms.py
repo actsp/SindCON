@@ -1,0 +1,113 @@
+from flask_wtf import FlaskForm
+from flask_wtf.file import FileAllowed, FileField
+from wtforms import BooleanField, DateField, DecimalField, PasswordField, SelectField, StringField, SubmitField, TextAreaField
+from wtforms.validators import DataRequired, Email, Length, Optional
+
+
+MAINTENANCE_STATUS_CHOICES = [
+    ("aberta", "Aberta"),
+    ("em_andamento", "Em andamento"),
+    ("aguardando_terceiro", "Aguardando Terceiro"),
+    ("em_aprovacao", "Em Aprovação"),
+    ("concluida", "Concluída"),
+    ("cancelada", "Cancelada"),
+]
+
+
+class LoginForm(FlaskForm):
+    email = StringField("E-mail", validators=[DataRequired(), Email()])
+    password = PasswordField("Senha", validators=[DataRequired()])
+    submit = SubmitField("Entrar")
+
+
+class AdminUserForm(FlaskForm):
+    name = StringField("Nome", validators=[DataRequired(), Length(max=120)])
+    email = StringField("E-mail", validators=[DataRequired(), Email(), Length(max=160)])
+    phone = StringField("Telefone", validators=[Optional(), Length(max=30)])
+    role = SelectField(
+        "Perfil de acesso",
+        choices=[
+            ("superadmin", "Superadmin"),
+            ("sindico", "Síndico"),
+            ("zelador", "Zelador"),
+            ("tecnico", "Técnico"),
+            ("conselho", "Conselho"),
+            ("morador", "Morador"),
+        ],
+        validators=[DataRequired()],
+    )
+    password = PasswordField("Senha", validators=[Optional(), Length(min=6, max=128)])
+    active = BooleanField("Usuário ativo", default=True)
+    submit = SubmitField("Salvar usuário")
+
+
+class WorkOrderForm(FlaskForm):
+    title = StringField("Título", validators=[DataRequired(), Length(max=160)])
+    service_type = SelectField(
+        "Tipo de Serviço",
+        choices=[
+            ("ar_condicionado", "Ar-Condicionado"),
+            ("bombas_piscina", "Bombas/Piscina"),
+            ("cftv_cameras", "CFTV/Câmeras"),
+            ("civil", "Civil"),
+            ("eletrica", "Elétrica"),
+            ("elevadores", "Elevadores"),
+            ("extintores", "Extintores"),
+            ("hidraulica", "Hidráulica"),
+            ("jardinagem", "Jardinagem"),
+            ("pintura", "Pintura"),
+            ("serralheria", "Serralheria"),
+            ("outro", "Outro"),
+        ],
+        validators=[DataRequired()],
+    )
+    category = SelectField(
+        "Categoria",
+        choices=[
+            ("corretiva", "Corretiva"),
+            ("preventiva", "Preventiva"),
+            ("civil", "Civil"),
+            ("emergencial", "Emergencial"),
+            ("vistoria", "Vistoria"),
+        ],
+        validators=[DataRequired()],
+    )
+    location_id = SelectField("Local", coerce=int, validators=[DataRequired()])
+    asset_id = SelectField("Equipamento", coerce=int, validators=[Optional()])
+    supplier_id = SelectField("Fornecedor", coerce=int, validators=[Optional()])
+    assigned_to_id = SelectField("Responsável", coerce=int, validators=[Optional()])
+    status = SelectField("Status", choices=MAINTENANCE_STATUS_CHOICES, validators=[DataRequired()])
+    description = TextAreaField("Descrição técnica", validators=[DataRequired()])
+    priority = SelectField(
+        "Prioridade",
+        choices=[("baixa", "Baixa"), ("media", "Média"), ("alta", "Alta"), ("critica", "Crítica")],
+    )
+    scheduled_date = DateField("Data programada", validators=[Optional()])
+    due_date = DateField("Prazo limite", validators=[Optional()])
+    estimated_cost = DecimalField("Custo estimado", validators=[Optional()])
+    material_status = SelectField(
+        "Material",
+        choices=[
+            ("", "Não se aplica"),
+            ("disponivel", "Disponível"),
+            ("solicitar_compra", "Solicitar compra"),
+            ("aguardando_entrega", "Aguardando entrega"),
+        ],
+        validators=[Optional()],
+    )
+    requires_purchase = BooleanField("Possui lista de compras")
+    is_recurring = SelectField("Manutenção Recorrente?", choices=[("0", "Não"), ("1", "Sim")], default="0", validators=[DataRequired()])
+    is_scheduled = SelectField("Manutenção Agendada?", choices=[("0", "Não"), ("1", "Sim")], default="0", validators=[DataRequired()])
+    image = FileField("Foto", validators=[FileAllowed(["jpg", "jpeg", "png", "webp"], "Somente imagens")])
+    submit = SubmitField("Registrar")
+
+
+class CommentForm(FlaskForm):
+    message = TextAreaField("Resposta", validators=[DataRequired()])
+    image = FileField("Foto", validators=[FileAllowed(["jpg", "jpeg", "png", "webp"], "Somente imagens")])
+    submit = SubmitField("Adicionar")
+
+
+class StatusForm(FlaskForm):
+    status = SelectField("Status", choices=MAINTENANCE_STATUS_CHOICES, validators=[DataRequired()])
+    submit = SubmitField("Atualizar")

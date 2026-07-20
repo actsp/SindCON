@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Administracao e LGPD</h1>
+    <p class="text-muted">Controle de usuarios, acessos, cliques e trilha de auditoria operacional.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-dark" href="{{ url_for('admin.audit_report_csv') }}"><i class="bi bi-download"></i> Exportar auditoria</a>
+    <a class="btn btn-outline-danger" href="{{ url_for('admin.reset_data') }}"><i class="bi bi-trash3"></i> Resetar base</a>
+  </div>
+</div>
+<div class="kpi-grid mb-4">
+  <div class="kpi-card"><span class="text-muted">Usuarios</span><div class="kpi-number">{{ users_count }}</div></div>
+  <div class="kpi-card"><span class="text-muted">Logins registrados</span><div class="kpi-number">{{ logins_count }}</div></div>
+  <div class="kpi-card"><span class="text-muted">Eventos auditados</span><div class="kpi-number">{{ audit_count }}</div></div>
+  <div class="kpi-card"><span class="text-muted">Seguranca</span><div class="kpi-number">LGPD</div></div>
+</div>
+<div class="toolbar">
+  <a class="btn btn-primary" href="{{ url_for('admin.users') }}"><i class="bi bi-people"></i> Usuarios</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin.login_history') }}"><i class="bi bi-clock-history"></i> Historico de login</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin.audit_logs') }}"><i class="bi bi-shield-check"></i> Auditoria</a>
+  <a class="btn btn-outline-danger" href="{{ url_for('admin.reset_data') }}"><i class="bi bi-trash3"></i> Resetar base</a>
+</div>
+<div class="data-card">
+  <table class="erp-table">
+    <thead><tr><th>Data/hora</th><th>Usuario</th><th>Acao</th><th>Modulo</th><th>Registro</th></tr></thead>
+    <tbody>
+      {% for row in recent_audit %}
+      <tr>
+        <td>{{ row.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+        <td>{{ row.user.email if row.user else '-' }}</td>
+        <td>{{ row.action }}</td>
+        <td>{{ row.module or '-' }}</td>
+        <td>{{ row.record_label or row.entity_id or '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center p-5 text-muted">Nenhum evento auditado.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

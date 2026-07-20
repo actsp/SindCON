@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% block content %}
+<div class="d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-title">{{ label }}</h1>
+    <p class="text-muted">
+      {% if module == 'compra' %}
+      Compras com cotação automática via scraperlib antes da exibição.
+      {% else %}
+      Gestão e acompanhamento operacional.
+      {% endif %}
+    </p>
+  </div>
+  <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newModal"><i class="bi bi-plus"></i> Nova</button>
+</div>
+<form class="toolbar"><input name="q" class="form-control" placeholder="Buscar por título ou descrição..."><button class="btn btn-outline-secondary">Buscar</button></form>
+<div class="data-card"><table class="erp-table"><thead><tr><th>Título</th><th>Prioridade</th><th>Status</th><th>Categoria</th><th>Prazo</th><th>Valor estimado</th>{% if module == 'compra' %}<th>Valor médio</th><th>Faixa de busca</th><th>Link</th>{% endif %}</tr></thead><tbody>
+{% for x in rows %}
+{% set quote = purchase_quotes.get(x.id) if module == 'compra' else None %}
+<tr data-purchase-row="{{ x.id }}">
+  <td><strong>{{ x.title }}</strong><br><small>{{ x.description or '' }}</small></td>
+  <td><span class="badge text-bg-light">{{ x.priority }}</span></td>
+  <td>{{ x.status }}</td>
+  <td>{{ x.category or '-' }}</td>
+  <td>{{ x.due_date or 'Não definida' }}</td>
+  <td>
+    {% if module == 'compra' %}
+    <form method="post" action="{{ url_for('operations.update_purchase_estimated_value', task_id=x.id) }}" class="purchase-value-form" data-purchase-id="{{ x.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="input-group input-group-sm">
+        <input class="form-control" type="number" step="0.01" min="0" name="estimated_value" value="{{ x.estimated_value or '' }}" aria-label="Valor estimado">
+        <button class="btn btn-outline-secondary purchase-save-btn" title="Salvar valor estimado"><i class="bi bi-check2"></i></button>
+      </div>
+    </form>
+    {% else %}
+    {{ x.estimated_value or '-' }}
+    {% endif %}
+  </td>
+  {% if module == 'compra' %}
+  <td data-quote-average>{{ quote.average_price_text if quote else 'Não disponível' }}</td>
+  <td data-quote-range>
+    {% if quote and quote.available %}
+      <span title="Mínimo: {{ quote.minimum_price }} | Máximo: {{ quote.maximum_price }}">{{ quote.signal }} {{ quote.status }}</span>
+    {% else %}
+      <span class="text-muted">— {{ quote.status if quote else 'Sem cotação' }}</span>
+    {% endif %}
+  </td>
+  <td data-quote-link>
+    {% if quote and quote.link %}
+      <a class="btn btn-sm btn-outline-primary" href="{{ quote.link }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir</a>
+    {% else %}
+      <span class="text-muted">-</span>
+    {% endif %}
+  </td>
+  {% endif %}
+</tr>
+{% else %}<tr><td colspan="{% if module == 'compra' %}9{% else %}6{% endif %}" class="text-center p-5 text-muted">Nenhum registro encontrado.</td></tr>{% endfor %}</tbody></table></div>
+<div class="modal fade" id="newModal"><div class="modal-dialog modal-lg"><form method="post" class="modal-content"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="modal-header"><h2 class="modal-title">Nova {{ label[:-1] }}</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body modal-form-grid"><label class="full">Título *<input name="title" required class="form-control"></label><label class="full">Descrição<textarea name="description" class="form-control"></textarea></label>
+<label>Prioridade<select name="priority" class="form-select"><option>baixa</option><option selected>media</option><option>alta</option><option>urgente</option></select></label>
+<label>Status<select name="status" class="form-select"><option>aberta</option><option>solicitado</option><option>aprovado</option><option>em_andamento</option><option>concluida</option></select></label>
+<label>Origem<input name="origin" class="form-control"></label><label>Categoria<input name="category" class="form-control"></label>
+<label>Prazo<input type="date" name="due_date" class="form-control"></label><label>Próxima ação<input name="next_action" class="form-control"></label>
+{% if module=='compra' %}<label>Valor estimado<input type="number" step=".01" min="0" name="estimated_value" class="form-control"></label>{% endif %}</div>
+<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-dark">Salvar</button></div></form></div></div>
+{% endblock %}
+{% block scripts %}{% if module == 'compra' %}<script src="{{ url_for('static', filename='js/purchase_quotes.js') }}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <a class="btn btn-light" href="{{ url_for('maintenance.list_orders') }}"><i class="bi bi-arrow-left"></i> Voltar</a>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('maintenance.edit_order', order_id=order.id) }}"><i class="bi bi-pencil"></i> Editar</a>
+    <form method="post" action="{{ url_for('maintenance.delete_order', order_id=order.id) }}" onsubmit="return confirm('Excluir esta manutencao definitivamente?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Excluir</button>
+    </form>
+  </div>
+</div>
+<article class="os-card priority-{{ order.priority }}">
+  <div class="d-flex justify-content-between"><strong>{{ order.priority|title }}</strong><span class="status status-{{ order.status }}">{{ order.status.replace('_',' ') }}</span></div>
+  <h1 class="h3 mt-3">{{ order.title }} <small class="float-end">#{{ order.id }}</small></h1>
+  <p><strong>Local:</strong> {{ order.location.name }}{% if order.asset %} · {{ order.asset.name }}{% endif %}</p>
+  <p>
+    <strong>Tipo:</strong> {{ order.service_type.replace('_',' ')|title }}
+    · <strong>Responsável:</strong> {% if order.responsible_type == 'construtora' %}Será realizado pela construtora{% elif order.assigned_to %}{{ order.assigned_to.name }}{% else %}Não atribuído{% endif %}
+    · <strong>Recorrente:</strong> {{ 'Sim' if order.is_recurring else 'Não' }}
+    · <strong>Agendada:</strong> {{ 'Sim' if order.is_scheduled else 'Não' }}
+  </p>
+  {% if order.cover_image %}
+  <figure class="maintenance-photo-saved">
+    <img src="{{ url_for('uploaded_file', filename=order.cover_image) }}" alt="Foto salva da manutencao {{ order.id }}">
+    <figcaption>Foto salva no registro</figcaption>
+  </figure>
+  {% endif %}
+  <p>{{ order.description }}</p>
+  <p class="small text-muted">Aberta por {{ order.author.name }} em {{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+</article>
+<div class="form-card my-3">
+  <h2 class="h5">Atualizar status</h2>
+  <form method="post">{{ status_form.hidden_tag() }}<div class="input-group">{{ status_form.status(class="form-select") }}{{ status_form.submit(class="btn btn-primary") }}</div></form>
+</div>
+<div class="form-card mb-3">
+  <h2 class="h5">Adicionar resposta</h2>
+  <form method="post" enctype="multipart/form-data">
+    {{ comment_form.hidden_tag() }}
+    {{ comment_form.message(class="form-control mb-2", rows="4", placeholder="Digite sua resposta") }}
+    {{ comment_form.image(class="form-control mb-2", accept="image/*", capture="environment") }}
+    <div class="small text-muted mb-2">No smartphone, este campo permite capturar uma foto pela câmera.</div>
+    {{ comment_form.submit(class="btn btn-success w-100") }}
+  </form>
+</div>
+<h2 class="h5">Historico de mensagens</h2>
+{% for c in order.comments %}
+<div class="comment-card">
+  <strong>{{ c.user.name }}</strong><small class="text-muted float-end">{{ c.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+  <p class="mb-2 mt-2">{{ c.message }}</p>
+  {% if c.image_path %}
+  <div class="maintenance-comment-photo"><img src="{{ url_for('uploaded_file', filename=c.image_path) }}" alt="Foto anexada ao comentario"></div>
+  {% endif %}
+</div>
+{% else %}<div class="empty-state">Nenhuma mensagem.</div>{% endfor %}
+<h2 class="h5 mt-4">Trilha de auditoria</h2>
+{% for h in order.history %}<div class="audit-line"><strong>{{ h.event }}</strong> · {{ h.user.name }} · {{ h.created_at.strftime('%d/%m/%Y %H:%M') }}</div>{% endfor %}
+{% endblock %}

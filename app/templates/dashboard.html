@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="page-title">Painel Operacional</h1><p class="text-muted">Resumo do dia para o condomínio selecionado.</p>
+<h2 class="h5 mt-4"><i class="bi bi-exclamation-circle"></i> Precisa de Atenção</h2>
+<div class="kpi-grid mb-4">
+<div class="attention-card bg-primary-subtle"><small>MANUTENÇÕES EM ABERTO</small><strong>{{ totals.get('aberta',0)+totals.get('em_andamento',0)+totals.get('aguardando_terceiro',0) }}</strong><span>Registros não finalizados</span></div>
+<div class="attention-card bg-warning-subtle"><small>VENCIDOS</small><strong>0</strong><span>Tarefas fora do prazo</span></div>
+<div class="attention-card bg-danger-subtle"><small>URGENTES</small><strong>{{ urgent_count }}</strong><span>Ação imediata requerida</span></div>
+<div class="attention-card bg-success-subtle"><small>CONCLUÍDAS</small><strong>{{ totals.get('concluida',0) }}</strong><span>Finalizadas</span></div>
+</div>
+
+<div class="chart-grid mb-4">
+{% for chart in charts %}
+  <section class="data-card chart-card p-3">
+    <h2 class="h6 mb-3">{{ chart.title }}</h2>
+    <div class="chart-canvas-wrap"><canvas id="dashboardChart{{ loop.index }}"></canvas></div>
+    <div class="chart-legend mt-3">
+      {% for label in chart.labels %}
+      <div><span style="background: {{ chart.colors[loop.index0] }}"></span>{{ label }}: {{ chart.percentages[loop.index0] }}%</div>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+
+<div class="row g-3"><div class="col-lg-8"><div class="data-card p-3"><h2 class="h5">Fila de Trabalho</h2><table class="erp-table"><thead><tr><th>Manutenção</th><th>Local</th><th>Prioridade</th><th>Status</th></tr></thead><tbody>
+{% for o in recent %}<tr><td><a href="{{url_for('maintenance.detail',order_id=o.id)}}">{{o.title}}</a></td><td>{{o.location.name}}</td><td>{{o.priority}}</td><td>{{o.status.replace('_',' ')}}</td></tr>{% else %}<tr><td colspan="4">Sem registros.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-4"><div class="data-card p-3"><h2 class="h5"><i class="bi bi-wrench"></i> Próximas Manutenções</h2>{% for p in due %}<div class="border-bottom py-2"><strong>{{p.title}}</strong><br><small>{{p.next_execution.strftime('%d/%m/%Y')}}</small></div>{% else %}<p class="text-muted p-4">Nenhuma manutenção agendada.</p>{% endfor %}</div></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+const dashboardCharts = {{ charts|tojson }};
+dashboardCharts.forEach((chart, index) => {
+  const canvas = document.getElementById(`dashboardChart${index + 1}`);
+  if (!canvas) return;
+  const values = chart.values.some((value) => value > 0) ? chart.values : [1, 0, 0, 0];
+  new Chart(canvas, {
+    type: "pie",
+    data: {labels: chart.labels, datasets: [{data: values, backgroundColor: chart.colors, borderWidth: 1}]},
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {display: false},
+        tooltip: {
+          callbacks: {
+            label: (context) => `${context.label}: ${chart.percentages[context.dataIndex]}%`
+          }
+        }
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

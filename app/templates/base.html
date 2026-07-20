@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d2238">
+  {% if current_user.is_authenticated %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
+  <title>{% block title %}SindCON_ERP{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo_SindCON.jpg') }}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+{% set endpoint = request.endpoint or '' %}
+{% set task_module = request.view_args.get('module') if request.view_args else none %}
+{% set nav_index = 1 %}
+{% if endpoint.startswith('maintenance.') %}
+  {% set nav_index = 3 %}
+{% elif endpoint == 'operations.tasks' and task_module == 'compra' %}
+  {% set nav_index = 4 %}
+{% elif endpoint.startswith('operations.') %}
+  {% set nav_index = 2 %}
+{% elif endpoint.startswith('reports.') or endpoint.startswith('admin.') %}
+  {% set nav_index = 5 %}
+{% endif %}
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <img class="app-logo" src="{{ url_for('static', filename='img/logo_SindCON.jpg') }}" alt="SindCON_ERP">
+    <strong>SindCON_ERP</strong>
+  </div>
+  <nav>
+    <a href="{{ url_for('main.dashboard') }}"><i class="bi bi-grid"></i>Início</a>
+    <a href="{{ url_for('operations.tasks',module='pendencia') }}"><i class="bi bi-list-check"></i>Pendências</a>
+    <a href="{{ url_for('operations.incidents') }}"><i class="bi bi-exclamation-triangle"></i>Ocorrências</a>
+    <a href="{{ url_for('maintenance.list_orders') }}"><i class="bi bi-wrench"></i>Manutenções</a>
+    <a href="{{ url_for('operations.tasks',module='demanda') }}"><i class="bi bi-clipboard2"></i>Demandas Administrativas</a>
+    <a href="{{ url_for('operations.tasks',module='compra') }}"><i class="bi bi-cart"></i>Compras</a>
+    <a href="{{ url_for('maintenance.kanban') }}"><i class="bi bi-kanban"></i>Kanban</a>
+    <a href="{{ url_for('operations.assets') }}"><i class="bi bi-box-seam"></i>Ativos</a>
+    <a href="{{ url_for('operations.knowledge') }}"><i class="bi bi-database"></i>Base de Informações</a>
+    <a href="{{ url_for('operations.suppliers') }}"><i class="bi bi-people"></i>Fornecedores</a>
+    <a href="{{ url_for('operations.agenda') }}"><i class="bi bi-calendar3"></i>Agenda</a>
+    {% if current_user.role in ['superadmin','sindico'] %}
+    <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock"></i>Administração</a>
+    {% endif %}
+    <a href="{{ url_for('reports.work_orders_pdf') }}"><i class="bi bi-file-earmark-bar-graph"></i>Relatórios</a>
+    <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i>Sair</a>
+  </nav>
+</aside>
+<header class="topbar">
+  <button class="btn d-lg-none" id="menuToggle"><i class="bi bi-list"></i></button>
+  <div class="topbar-condo"><i class="bi bi-building"></i> Condomínio: <strong>{{ current_user.condominium.name }}</strong></div>
+  <div class="topbar-actions">
+    <button class="gps-button" id="gpsButton" type="button" title="Obter latitude, longitude e precisão">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span>GPS</span>
+    </button>
+    <span class="gps-output" id="gpsOutput">Localização não solicitada.</span>
+    <div class="user-chip">{{ current_user.name[0] }}</div>
+  </div>
+</header>
+{% endif %}
+<main class="{% if current_user.is_authenticated %}content-shell{% else %}container py-3{% endif %}">
+  {% with messages=get_flashed_messages(with_categories=true) %}
+    {% for category,message in messages %}<div class="alert alert-{{category}}">{{message}}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% if current_user.is_authenticated %}
+<div class="tabbar-shell" data-bottom-tabbar>
+  <input class="tabbar-state" id="tabbar-1" name="tabbar-state" type="radio" {% if nav_index == 1 %}checked{% endif %}>
+  <input class="tabbar-state" id="tabbar-2" name="tabbar-state" type="radio" {% if nav_index == 2 %}checked{% endif %}>
+  <input class="tabbar-state" id="tabbar-3" name="tabbar-state" type="radio" {% if nav_index == 3 %}checked{% endif %}>
+  <input class="tabbar-state" id="tabbar-4" name="tabbar-state" type="radio" {% if nav_index == 4 %}checked{% endif %}>
+  <input class="tabbar-state" id="tabbar-5" name="tabbar-state" type="radio" {% if nav_index == 5 %}checked{% endif %}>
+  <nav class="animated-tabbar" aria-label="Navegação inferior principal">
+    <a class="tabbar-item" href="{{ url_for('main.dashboard') }}" aria-label="Início">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Início</span>
+    </a>
+    <a class="tabbar-item" href="{{ url_for('operations.tasks', module='pendencia') }}" aria-label="Operações">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h6M8 17h4"/></svg>
+      <span>Operações</span>
+    </a>
+    <a class="tabbar-item" href="{{ url_for('maintenance.list_orders') }}" aria-label="Manutenções">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5 5L4 17v3h3l5.7-5.7a4 4 0 0 0 5-5l-2.8 2.8-3-3z"/></svg>
+      <span>Manutenção</span>
+    </a>
+    <a class="tabbar-item" href="{{ url_for('operations.tasks', module='compra') }}" aria-label="Compras">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 10h9l3-7H7"/><circle cx="10" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>
+      <span>Compras</span>
+    </a>
+    <a class="tabbar-item" href="{{ url_for('reports.work_orders_pdf') }}" aria-label="Relatórios">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M10 17v-4M14 17v-7M18 17v-3"/></svg>
+      <span>Relatórios</span>
+    </a>
+    <span class="tabbar-indicator" aria-hidden="true"></span>
+  </nav>
+</div>
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

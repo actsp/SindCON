@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between">
+  <div>
+    <h1 class="page-title">Agenda</h1>
+    <p class="text-muted">Eventos, vistorias, visitas e compromissos.</p>
+  </div>
+  <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newModal">+ Evento</button>
+</div>
+<div class="data-card">
+  <table class="erp-table">
+    <thead><tr><th>Data/Hora</th><th>Evento</th><th>Tipo</th><th>Local</th></tr></thead>
+    <tbody>
+      {% for x in rows %}
+      <tr><td>{{ x.start_at.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ x.title }}</td><td>{{ x.event_type }}</td><td>{{ x.location or '-' }}</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="text-center p-5">Nenhum evento.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="modal fade" id="newModal">
+  <div class="modal-dialog">
+    <form method="post" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header"><h2>Novo Evento</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input class="form-control mb-2" name="title" placeholder="Título" required>
+        <input class="form-control mb-2" name="event_type" placeholder="Tipo">
+        <input type="datetime-local" class="form-control mb-2" name="start_at" required>
+        <input type="datetime-local" class="form-control mb-2" name="end_at">
+        <input class="form-control mb-2" name="location" placeholder="Local">
+        <textarea class="form-control" name="description" placeholder="Descrição"></textarea>
+      </div>
+      <div class="modal-footer"><button class="btn btn-dark">Salvar</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

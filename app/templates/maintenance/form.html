@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ title or 'Manutencao' }}</h1>
+  {% if order %}
+  <form method="post" action="{{ url_for('maintenance.delete_order', order_id=order.id) }}" onsubmit="return confirm('Excluir esta manutencao definitivamente?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Excluir</button>
+  </form>
+  {% endif %}
+</div>
+<form method="post" enctype="multipart/form-data" class="form-card">
+  {{ form.hidden_tag() }}
+  <div class="row g-3">
+    <div class="col-12">{{ form.title.label(class="form-label") }}{{ form.title(class="form-control") }}</div>
+    <div class="col-md-4">{{ form.service_type.label(class="form-label") }}{{ form.service_type(class="form-select") }}</div>
+    <div class="col-md-4">{{ form.category.label(class="form-label") }}{{ form.category(class="form-select") }}</div>
+    <div class="col-md-4">{{ form.priority.label(class="form-label") }}{{ form.priority(class="form-select") }}</div>
+    <div class="col-md-4">{{ form.status.label(class="form-label") }}{{ form.status(class="form-select") }}</div>
+    <div class="col-md-6">{{ form.location_id.label(class="form-label") }}{{ form.location_id(class="form-select") }}</div>
+    <div class="col-md-6">{{ form.asset_id.label(class="form-label") }}{{ form.asset_id(class="form-select") }}</div>
+    <div class="col-md-6">{{ form.assigned_to_id.label(class="form-label") }}{{ form.assigned_to_id(class="form-select") }}</div>
+    <div class="col-md-6">{{ form.supplier_id.label(class="form-label") }}{{ form.supplier_id(class="form-select") }}</div>
+    <div class="col-md-4">{{ form.scheduled_date.label(class="form-label") }}{{ form.scheduled_date(class="form-control") }}</div>
+    <div class="col-md-4">{{ form.due_date.label(class="form-label") }}{{ form.due_date(class="form-control") }}</div>
+    <div class="col-md-4">{{ form.estimated_cost.label(class="form-label") }}{{ form.estimated_cost(class="form-control") }}</div>
+    <div class="col-md-6">{{ form.material_status.label(class="form-label") }}{{ form.material_status(class="form-select") }}</div>
+    <div class="col-md-6 d-flex align-items-end">
+      <div class="form-check mb-2">{{ form.requires_purchase(class="form-check-input") }}{{ form.requires_purchase.label(class="form-check-label") }}</div>
+    </div>
+    <div class="col-md-6">{{ form.is_recurring.label(class="form-label") }}{{ form.is_recurring(class="form-select") }}</div>
+    <div class="col-md-6">{{ form.is_scheduled.label(class="form-label") }}{{ form.is_scheduled(class="form-select") }}</div>
+    <div class="col-12">{{ form.description.label(class="form-label") }}{{ form.description(class="form-control", rows="5") }}</div>
+    <div class="col-12">
+      {{ form.image.label(class="form-label") }}
+      {{ form.image(class="form-control", accept="image/*", capture="environment", data_photo_input="maintenance") }}
+      <div class="small text-muted mt-1">No smartphone, toque no campo para tirar uma foto com a câmera ou selecionar uma imagem.</div>
+      <div class="maintenance-photo-preview mt-3" data-photo-preview {% if not order or not order.cover_image %}hidden{% endif %}>
+        <img data-photo-preview-img src="{{ url_for('uploaded_file', filename=order.cover_image) if order and order.cover_image else '' }}" alt="Previa da foto da manutencao">
+      </div>
+    </div>
+    <div class="col-12 d-flex gap-2 flex-wrap">
+      <button class="btn btn-success btn-lg" type="submit">{{ submit_label or 'Salvar' }}</button>
+      <a class="btn btn-light btn-lg" href="{{ url_for('maintenance.detail', order_id=order.id) if order else url_for('maintenance.list_orders') }}">Cancelar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/maintenance_photo.js') }}"></script>
+{% endblock %}

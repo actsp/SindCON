@@ -1,0 +1,7 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kanban Standalone</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Kanban Standalone</h1><button id="addColumn">+ Coluna</button><button id="reset">Restaurar exemplo</button></header>
+<p>Funciona sem servidor. Dados salvos em LocalStorage.</p><main id="board"></main>
+<dialog id="cardDialog"><form method="dialog"><h2>Novo cartão</h2><input id="cardTitle" placeholder="Título" required><textarea id="cardDescription" placeholder="Descrição"></textarea>
+<select id="cardPriority"><option>Baixa</option><option selected>Média</option><option>Alta</option></select><menu><button value="cancel">Cancelar</button><button id="saveCard" value="default">Salvar</button></menu></form></dialog>
+<script src="app.js"></script></body></html>

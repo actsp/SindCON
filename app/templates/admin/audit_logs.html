@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Auditoria de eventos</h1>
+    <p class="text-muted">Ações por módulo, cliques, alterações de registros e emissão de relatórios.</p>
+  </div>
+  <a class="btn btn-dark" href="{{ url_for('admin.audit_report_csv') }}"><i class="bi bi-download"></i> Exportar CSV</a>
+</div>
+<form class="toolbar" method="get">
+  <input class="form-control" name="action" value="{{ action }}" placeholder="Filtrar por ação">
+  <select class="form-select" name="module">
+    <option value="">Todos os módulos</option>
+    {% for item in ['admin','auth','maintenance','operations','reports','api','ui'] %}
+    <option value="{{ item }}" {% if module == item %}selected{% endif %}>{{ item }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-outline-secondary"><i class="bi bi-search"></i> Filtrar</button>
+</form>
+<div class="data-card">
+  <table class="erp-table">
+    <thead><tr><th>Data/hora</th><th>Usuário</th><th>Ação</th><th>Módulo</th><th>Registro</th><th>IP</th><th>Detalhes</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+        <td>{{ row.user.email if row.user else '-' }}</td>
+        <td>{{ row.action }}</td>
+        <td>{{ row.module or '-' }}</td>
+        <td>{{ row.record_label or row.entity_id or '-' }}</td>
+        <td>{{ row.ip_address or '-' }}</td>
+        <td><small class="text-muted">{{ row.details or {} }}</small></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center p-5 text-muted">Nenhum evento encontrado.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

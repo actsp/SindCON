@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="page-title">{{ title }}</h1>
+<p class="text-muted">Defina os dados do usuário e o perfil de acesso ao ERP.</p>
+<div class="form-card">
+  <form method="post" class="modal-form-grid">
+    {{ form.hidden_tag() }}
+    <label>{{ form.name.label.text }}{{ form.name(class="form-control") }}</label>
+    <label>{{ form.email.label.text }}{{ form.email(class="form-control") }}</label>
+    <label>{{ form.phone.label.text }}{{ form.phone(class="form-control") }}</label>
+    <label>{{ form.role.label.text }}{{ form.role(class="form-select") }}</label>
+    <label>{{ form.password.label.text }}{{ form.password(class="form-control", placeholder="Deixe em branco para manter") }}</label>
+    <label class="d-flex align-items-center gap-2 mt-4">{{ form.active(class="form-check-input") }} {{ form.active.label.text }}</label>
+    <div class="full d-flex gap-2">
+      {{ form.submit(class="btn btn-primary") }}
+      <a class="btn btn-light" href="{{ url_for('admin.users') }}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
