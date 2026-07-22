@@ -6,7 +6,7 @@ from sqlalchemy import func
 from werkzeug.utils import secure_filename
 from ..extensions import db
 from ..forms import CommentForm, StatusForm, WorkOrderForm
-from ..models import Asset, Location, Supplier, User, WorkOrder, WorkOrderComment, WorkOrderHistory
+from ..models import Location, User, WorkOrder, WorkOrderComment, WorkOrderHistory
 from ..timezone import local_now
 from .service import MAINTENANCE_COLUMNS, MAINTENANCE_STATUS_LABELS, sync_maintenance_workflow
 
@@ -32,15 +32,11 @@ def get_order_or_404(order_id):
 
 def configure_work_order_form(form):
     locations = db.session.scalars(db.select(Location).where(Location.condominium_id == current_user.condominium_id)).all()
-    assets = db.session.scalars(db.select(Asset).where(Asset.condominium_id == current_user.condominium_id)).all()
-    suppliers = db.session.scalars(db.select(Supplier).where(Supplier.condominium_id == current_user.condominium_id)).all()
     users = db.session.scalars(
         db.select(User).where(User.condominium_id == current_user.condominium_id, User.active.is_(True))
     ).all()
     form.location_id.choices = [(x.id, x.name) for x in locations]
-    form.asset_id.choices = [(0, "Nenhum")] + [(x.id, x.name) for x in assets]
-    form.supplier_id.choices = [(0, "Nenhum")] + [(x.id, x.name) for x in suppliers]
-    form.assigned_to_id.choices = [(-1, "Será realizado pela construtora"), (0, "Não atribuído")] + [(x.id, x.name) for x in users]
+    form.assigned_to_id.choices = [(-1, "Será realizada(o) pela Construtora"), (0, "Não atribuído")] + [(x.id, x.name) for x in users]
     return form
 
 
@@ -107,11 +103,13 @@ def create_order():
         order = WorkOrder(
             condominium_id=current_user.condominium_id,
             location_id=form.location_id.data,
-            asset_id=form.asset_id.data or None,
+            asset_id=None,
+            asset_name=form.asset_name.data or None,
             author_id=current_user.id,
             assigned_to_id=form.assigned_to_id.data if form.assigned_to_id.data and form.assigned_to_id.data > 0 else None,
             responsible_type=responsible_type_from_form(form),
-            supplier_id=form.supplier_id.data or None,
+            supplier_id=None,
+            supplier_name=form.supplier_name.data or None,
             title=form.title.data,
             service_type=form.service_type.data,
             category=form.category.data,
@@ -147,8 +145,8 @@ def edit_order(order_id):
     form = WorkOrderForm(obj=order)
     configure_work_order_form(form)
     if request.method == "GET":
-        form.asset_id.data = order.asset_id or 0
-        form.supplier_id.data = order.supplier_id or 0
+        form.asset_name.data = order.asset_name or (order.asset.name if order.asset else "")
+        form.supplier_name.data = order.supplier_name or (order.supplier.name if order.supplier else "")
         form.assigned_to_id.data = -1 if order.responsible_type == "construtora" else (order.assigned_to_id or 0)
         form.status.data = order.status
         form.is_recurring.data = "1" if order.is_recurring else "0"
@@ -156,10 +154,12 @@ def edit_order(order_id):
 
     if form.validate_on_submit():
         order.location_id = form.location_id.data
-        order.asset_id = form.asset_id.data or None
+        order.asset_id = None
+        order.asset_name = form.asset_name.data or None
         order.assigned_to_id = form.assigned_to_id.data if form.assigned_to_id.data and form.assigned_to_id.data > 0 else None
         order.responsible_type = responsible_type_from_form(form)
-        order.supplier_id = form.supplier_id.data or None
+        order.supplier_id = None
+        order.supplier_name = form.supplier_name.data or None
         order.title = form.title.data
         order.service_type = form.service_type.data
         order.category = form.category.data

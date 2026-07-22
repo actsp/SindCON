@@ -73,8 +73,8 @@ class WorkOrderForm(FlaskForm):
         validators=[DataRequired()],
     )
     location_id = SelectField("Local", coerce=int, validators=[DataRequired()])
-    asset_id = SelectField("Equipamento", coerce=int, validators=[Optional()])
-    supplier_id = SelectField("Fornecedor", coerce=int, validators=[Optional()])
+    asset_name = StringField("Equipamento", validators=[Optional(), Length(max=160)])
+    supplier_name = StringField("Fornecedor", validators=[Optional(), Length(max=160)])
     assigned_to_id = SelectField("Responsável", coerce=int, validators=[Optional()])
     status = SelectField("Status", choices=MAINTENANCE_STATUS_CHOICES, validators=[DataRequired()])
     description = TextAreaField("Descrição técnica", validators=[DataRequired()])

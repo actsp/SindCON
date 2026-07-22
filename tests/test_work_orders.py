@@ -11,8 +11,8 @@ def test_create_order(auth, app):
         "service_type": "civil",
         "category": "corretiva",
         "location_id": location_id,
-        "asset_id": 0,
-        "supplier_id": 0,
+        "asset_name": "Bomba da piscina",
+        "supplier_name": "Fornecedor teste",
         "assigned_to_id": -1,
         "description": "Descrição teste",
         "priority": "media",
@@ -31,6 +31,8 @@ def test_create_order(auth, app):
         assert order.version == 1
         assert order.responsible_type == "construtora"
         assert order.assigned_to_id is None
+        assert order.asset_name == "Bomba da piscina"
+        assert order.supplier_name == "Fornecedor teste"
         audit = db.session.scalar(db.select(AuditLog).where(
             AuditLog.action == "record.created",
             AuditLog.entity_type == "WorkOrder",
@@ -155,8 +157,8 @@ def test_edit_order(auth, app):
         "service_type": "pintura",
         "category": "preventiva",
         "location_id": location_id,
-        "asset_id": 0,
-        "supplier_id": 0,
+        "asset_name": "Elevador social",
+        "supplier_name": "Elevadores ABC",
         "assigned_to_id": -1,
         "description": "Texto corrigido",
         "priority": "alta",
@@ -176,6 +178,8 @@ def test_edit_order(auth, app):
         assert order.is_recurring is True
         assert order.is_scheduled is True
         assert order.responsible_type == "construtora"
+        assert order.asset_name == "Elevador social"
+        assert order.supplier_name == "Elevadores ABC"
         assert order.version == 2
         audit = db.session.scalar(db.select(AuditLog).where(
             AuditLog.action == "record.updated",
@@ -195,8 +199,8 @@ def test_create_order_with_photo_renders_saved_image(auth, app):
         "service_type": "cftv_cameras",
         "category": "corretiva",
         "location_id": location_id,
-        "asset_id": 0,
-        "supplier_id": 0,
+        "asset_name": "Camera frontal",
+        "supplier_name": "CFTV Condominial",
         "assigned_to_id": 0,
         "description": "Descricao com foto",
         "priority": "media",

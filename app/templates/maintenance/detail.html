@@ -13,10 +13,11 @@
 <article class="os-card priority-{{ order.priority }}">
   <div class="d-flex justify-content-between"><strong>{{ order.priority|title }}</strong><span class="status status-{{ order.status }}">{{ order.status.replace('_',' ') }}</span></div>
   <h1 class="h3 mt-3">{{ order.title }} <small class="float-end">#{{ order.id }}</small></h1>
-  <p><strong>Local:</strong> {{ order.location.name }}{% if order.asset %} · {{ order.asset.name }}{% endif %}</p>
+  <p><strong>Local:</strong> {{ order.location.name }}{% if order.asset_name or order.asset %} · {{ order.asset_name or order.asset.name }}{% endif %}</p>
   <p>
     <strong>Tipo:</strong> {{ order.service_type.replace('_',' ')|title }}
-    · <strong>Responsável:</strong> {% if order.responsible_type == 'construtora' %}Será realizado pela construtora{% elif order.assigned_to %}{{ order.assigned_to.name }}{% else %}Não atribuído{% endif %}
+    · <strong>Responsável:</strong> {% if order.responsible_type == 'construtora' %}Será realizada(o) pela Construtora{% elif order.assigned_to %}{{ order.assigned_to.name }}{% else %}Não atribuído{% endif %}
+    · <strong>Fornecedor:</strong> {{ order.supplier_name or (order.supplier.name if order.supplier else 'Não definido') }}
     · <strong>Recorrente:</strong> {{ 'Sim' if order.is_recurring else 'Não' }}
     · <strong>Agendada:</strong> {{ 'Sim' if order.is_scheduled else 'Não' }}
   </p>

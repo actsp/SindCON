@@ -50,7 +50,7 @@
             <a href="{{ url_for('maintenance.detail', order_id=order.id) }}">{{ order.title }}</a>
             <div class="small text-muted">{{ order.category }} · {{ order.service_type }}</div>
           </td>
-          <td>{{ order.location.name }}</td>
+          <td>{{ order.location.name }}{% if order.asset_name or order.asset %}<br><small class="text-muted">{{ order.asset_name or order.asset.name }}</small>{% endif %}</td>
           <td><span class="status priority-{{ order.priority }}">{{ order.priority }}</span></td>
           <td>{% if order.responsible_type == 'construtora' %}Construtora{% elif order.assigned_to %}{{ order.assigned_to.name }}{% else %}-{% endif %}</td>
           <td>
