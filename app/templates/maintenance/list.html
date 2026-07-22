@@ -52,7 +52,7 @@
           </td>
           <td>{{ order.location.name }}{% if order.asset_name or order.asset %}<br><small class="text-muted">{{ order.asset_name or order.asset.name }}</small>{% endif %}</td>
           <td><span class="status priority-{{ order.priority }}">{{ order.priority }}</span></td>
-          <td>{% if order.responsible_type == 'construtora' %}Construtora{% elif order.assigned_to %}{{ order.assigned_to.name }}{% else %}-{% endif %}</td>
+          <td>{{ order.responsible_name or ('Construtora' if order.responsible_type == 'construtora' else (order.assigned_to.name if order.assigned_to else '-')) }}</td>
           <td>
             <form method="post" action="{{ url_for('maintenance.update_order_status', order_id=order.id) }}" class="maintenance-status-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

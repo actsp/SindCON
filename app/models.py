@@ -95,6 +95,7 @@ class WorkOrder(TimestampMixin, TenantMixin, db.Model):
     asset_name = db.Column(db.String(160))
     author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     assigned_to_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    responsible_name = db.Column(db.String(160))
     responsible_type = db.Column(db.String(40), default="nao_atribuido", nullable=False)
     supplier_id = db.Column(db.Integer, db.ForeignKey("suppliers.id"))
     supplier_name = db.Column(db.String(160))

@@ -6,7 +6,7 @@ from sqlalchemy import func
 from werkzeug.utils import secure_filename
 from ..extensions import db
 from ..forms import CommentForm, StatusForm, WorkOrderForm
-from ..models import Location, User, WorkOrder, WorkOrderComment, WorkOrderHistory
+from ..models import Location, WorkOrder, WorkOrderComment, WorkOrderHistory
 from ..timezone import local_now
 from .service import MAINTENANCE_COLUMNS, MAINTENANCE_STATUS_LABELS, sync_maintenance_workflow
 
@@ -32,11 +32,7 @@ def get_order_or_404(order_id):
 
 def configure_work_order_form(form):
     locations = db.session.scalars(db.select(Location).where(Location.condominium_id == current_user.condominium_id)).all()
-    users = db.session.scalars(
-        db.select(User).where(User.condominium_id == current_user.condominium_id, User.active.is_(True))
-    ).all()
     form.location_id.choices = [(x.id, x.name) for x in locations]
-    form.assigned_to_id.choices = [(-1, "Será realizada(o) pela Construtora"), (0, "Não atribuído")] + [(x.id, x.name) for x in users]
     return form
 
 
@@ -60,9 +56,10 @@ def apply_status_timestamps(order):
 
 
 def responsible_type_from_form(form):
-    if form.assigned_to_id.data == -1:
+    value = (form.responsible_name.data or "").strip().lower()
+    if "construtora" in value:
         return "construtora"
-    if form.assigned_to_id.data and form.assigned_to_id.data > 0:
+    if value:
         return "usuario"
     return "nao_atribuido"
 
@@ -106,7 +103,8 @@ def create_order():
             asset_id=None,
             asset_name=form.asset_name.data or None,
             author_id=current_user.id,
-            assigned_to_id=form.assigned_to_id.data if form.assigned_to_id.data and form.assigned_to_id.data > 0 else None,
+            assigned_to_id=None,
+            responsible_name=form.responsible_name.data or None,
             responsible_type=responsible_type_from_form(form),
             supplier_id=None,
             supplier_name=form.supplier_name.data or None,
@@ -147,7 +145,7 @@ def edit_order(order_id):
     if request.method == "GET":
         form.asset_name.data = order.asset_name or (order.asset.name if order.asset else "")
         form.supplier_name.data = order.supplier_name or (order.supplier.name if order.supplier else "")
-        form.assigned_to_id.data = -1 if order.responsible_type == "construtora" else (order.assigned_to_id or 0)
+        form.responsible_name.data = order.responsible_name or (order.assigned_to.name if order.assigned_to else "")
         form.status.data = order.status
         form.is_recurring.data = "1" if order.is_recurring else "0"
         form.is_scheduled.data = "1" if order.is_scheduled else "0"
@@ -156,7 +154,8 @@ def edit_order(order_id):
         order.location_id = form.location_id.data
         order.asset_id = None
         order.asset_name = form.asset_name.data or None
-        order.assigned_to_id = form.assigned_to_id.data if form.assigned_to_id.data and form.assigned_to_id.data > 0 else None
+        order.assigned_to_id = None
+        order.responsible_name = form.responsible_name.data or None
         order.responsible_type = responsible_type_from_form(form)
         order.supplier_id = None
         order.supplier_name = form.supplier_name.data or None

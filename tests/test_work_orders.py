@@ -13,7 +13,7 @@ def test_create_order(auth, app):
         "location_id": location_id,
         "asset_name": "Bomba da piscina",
         "supplier_name": "Fornecedor teste",
-        "assigned_to_id": -1,
+        "responsible_name": "Será realizada(o) pela Construtora",
         "description": "Descrição teste",
         "priority": "media",
         "status": "aberta",
@@ -31,6 +31,7 @@ def test_create_order(auth, app):
         assert order.version == 1
         assert order.responsible_type == "construtora"
         assert order.assigned_to_id is None
+        assert order.responsible_name == "Será realizada(o) pela Construtora"
         assert order.asset_name == "Bomba da piscina"
         assert order.supplier_name == "Fornecedor teste"
         audit = db.session.scalar(db.select(AuditLog).where(
@@ -159,7 +160,7 @@ def test_edit_order(auth, app):
         "location_id": location_id,
         "asset_name": "Elevador social",
         "supplier_name": "Elevadores ABC",
-        "assigned_to_id": -1,
+        "responsible_name": "Será realizada(o) pela Construtora",
         "description": "Texto corrigido",
         "priority": "alta",
         "status": "em_aprovacao",
@@ -178,6 +179,7 @@ def test_edit_order(auth, app):
         assert order.is_recurring is True
         assert order.is_scheduled is True
         assert order.responsible_type == "construtora"
+        assert order.responsible_name == "Será realizada(o) pela Construtora"
         assert order.asset_name == "Elevador social"
         assert order.supplier_name == "Elevadores ABC"
         assert order.version == 2
@@ -201,7 +203,7 @@ def test_create_order_with_photo_renders_saved_image(auth, app):
         "location_id": location_id,
         "asset_name": "Camera frontal",
         "supplier_name": "CFTV Condominial",
-        "assigned_to_id": 0,
+        "responsible_name": "Equipe interna",
         "description": "Descricao com foto",
         "priority": "media",
         "status": "aberta",
