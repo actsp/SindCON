@@ -23,6 +23,10 @@ def fetch_orders():
     ).all()
 
 
+def order_location_label(order):
+    return order.location_name or (order.location.name if order.location else "Não definido")
+
+
 def draw_pie_chart(pdf, chart, x, y, width=160, height=140):
     drawing = Drawing(width, height)
     values = chart["values"] if any(chart["values"]) else [1, 0, 0, 0]
@@ -64,7 +68,7 @@ def work_orders_pdf():
     y -= 22
     pdf.setFont("Helvetica", 9)
     for order in orders:
-        line = f"#{order.id} | {order.title[:38]} | {order.status} | {order.priority} | {order.location.name}"
+        line = f"#{order.id} | {order.title[:38]} | {order.status} | {order.priority} | {order_location_label(order)}"
         pdf.drawString(40, y, line)
         y -= 16
         if y < 50:
@@ -86,7 +90,7 @@ def work_orders_excel():
     ws.append(["ID", "Título", "Tipo", "Local", "Prioridade", "Status", "Autor", "Responsável", "Abertura", "Conclusão", "Custo estimado", "Custo real"])
     for o in orders:
         ws.append([
-            o.id, o.title, o.service_type, o.location.name, o.priority, o.status,
+            o.id, o.title, o.service_type, order_location_label(o), o.priority, o.status,
             o.author.name, o.assigned_to.name if o.assigned_to else "",
             o.created_at.strftime("%d/%m/%Y %H:%M"),
             o.completed_at.strftime("%d/%m/%Y %H:%M") if o.completed_at else "",

@@ -50,7 +50,7 @@
             <a href="{{ url_for('maintenance.detail', order_id=order.id) }}">{{ order.title }}</a>
             <div class="small text-muted">{{ order.category }} · {{ order.service_type }}</div>
           </td>
-          <td>{{ order.location.name }}{% if order.asset_name or order.asset %}<br><small class="text-muted">{{ order.asset_name or order.asset.name }}</small>{% endif %}</td>
+          <td>{{ order.location_name or (order.location.name if order.location else '-') }}{% if order.asset_name or order.asset %}<br><small class="text-muted">{{ order.asset_name or order.asset.name }}</small>{% endif %}</td>
           <td><span class="status priority-{{ order.priority }}">{{ order.priority }}</span></td>
           <td>{{ order.responsible_name or ('Construtora' if order.responsible_type == 'construtora' else (order.assigned_to.name if order.assigned_to else '-')) }}</td>
           <td>
@@ -92,7 +92,7 @@
       <div class="kanban-dropzone">
       {% for order in orders if order.kanban_column_id == column.id or order.status == column.status %}
         <article class="kanban-card priority-{{ order.priority }}" draggable="true" data-id="{{ order.id }}" data-version="{{ order.version }}">
-          <div class="small text-muted">#{{ order.id }} · {{ order.location.name }}</div>
+          <div class="small text-muted">#{{ order.id }} · {{ order.location_name or (order.location.name if order.location else '-') }}</div>
           {% if order.cover_image %}
           <div class="maintenance-kanban-photo"><img src="{{ url_for('uploaded_file', filename=order.cover_image) }}" alt="Foto da manutencao {{ order.id }}"></div>
           {% endif %}

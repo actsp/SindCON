@@ -90,7 +90,8 @@ class Attachment(TimestampMixin, TenantMixin, db.Model):
 class WorkOrder(TimestampMixin, TenantMixin, db.Model):
     __tablename__ = "work_orders"
     id = db.Column(db.Integer, primary_key=True)
-    location_id = db.Column(db.Integer, db.ForeignKey("locations.id"), nullable=False)
+    location_id = db.Column(db.Integer, db.ForeignKey("locations.id"), nullable=True)
+    location_name = db.Column(db.String(160))
     asset_id = db.Column(db.Integer, db.ForeignKey("assets.id"))
     asset_name = db.Column(db.String(160))
     author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)

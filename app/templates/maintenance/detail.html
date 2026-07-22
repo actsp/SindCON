@@ -13,7 +13,7 @@
 <article class="os-card priority-{{ order.priority }}">
   <div class="d-flex justify-content-between"><strong>{{ order.priority|title }}</strong><span class="status status-{{ order.status }}">{{ order.status.replace('_',' ') }}</span></div>
   <h1 class="h3 mt-3">{{ order.title }} <small class="float-end">#{{ order.id }}</small></h1>
-  <p><strong>Local:</strong> {{ order.location.name }}{% if order.asset_name or order.asset %} · {{ order.asset_name or order.asset.name }}{% endif %}</p>
+  <p><strong>Local:</strong> {{ order.location_name or (order.location.name if order.location else 'Não definido') }}{% if order.asset_name or order.asset %} · {{ order.asset_name or order.asset.name }}{% endif %}</p>
   <p>
     <strong>Tipo:</strong> {{ order.service_type.replace('_',' ')|title }}
     · <strong>Responsável:</strong> {{ order.responsible_name or ('Será realizada(o) pela Construtora' if order.responsible_type == 'construtora' else (order.assigned_to.name if order.assigned_to else 'Não atribuído')) }}

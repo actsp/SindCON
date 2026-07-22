@@ -6,7 +6,7 @@ from sqlalchemy import func
 from werkzeug.utils import secure_filename
 from ..extensions import db
 from ..forms import CommentForm, StatusForm, WorkOrderForm
-from ..models import Location, Supplier, WorkOrder, WorkOrderComment, WorkOrderHistory
+from ..models import Supplier, WorkOrder, WorkOrderComment, WorkOrderHistory
 from ..timezone import local_now
 from .service import MAINTENANCE_COLUMNS, MAINTENANCE_STATUS_LABELS, sync_maintenance_workflow
 
@@ -31,13 +31,11 @@ def get_order_or_404(order_id):
 
 
 def configure_work_order_form(form):
-    locations = db.session.scalars(db.select(Location).where(Location.condominium_id == current_user.condominium_id)).all()
     suppliers = db.session.scalars(
         db.select(Supplier)
         .where(Supplier.condominium_id == current_user.condominium_id, Supplier.active.is_(True))
         .order_by(Supplier.name)
     ).all()
-    form.location_id.choices = [(x.id, x.name) for x in locations]
     form.supplier_id.choices = [(0, "Nenhum fornecedor")] + [(x.id, x.name) for x in suppliers]
     return form
 
@@ -105,7 +103,8 @@ def create_order():
     if form.validate_on_submit():
         order = WorkOrder(
             condominium_id=current_user.condominium_id,
-            location_id=form.location_id.data,
+            location_id=None,
+            location_name=form.location_name.data,
             asset_id=None,
             asset_name=form.asset_name.data or None,
             author_id=current_user.id,
@@ -149,6 +148,7 @@ def edit_order(order_id):
     form = WorkOrderForm(obj=order)
     configure_work_order_form(form)
     if request.method == "GET":
+        form.location_name.data = order.location_name or (order.location.name if order.location else "")
         form.asset_name.data = order.asset_name or (order.asset.name if order.asset else "")
         form.supplier_id.data = order.supplier_id or 0
         form.responsible_name.data = order.responsible_name or (order.assigned_to.name if order.assigned_to else "")
@@ -157,7 +157,8 @@ def edit_order(order_id):
         form.is_scheduled.data = "1" if order.is_scheduled else "0"
 
     if form.validate_on_submit():
-        order.location_id = form.location_id.data
+        order.location_id = None
+        order.location_name = form.location_name.data
         order.asset_id = None
         order.asset_name = form.asset_name.data or None
         order.assigned_to_id = None

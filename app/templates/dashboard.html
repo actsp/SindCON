@@ -23,7 +23,7 @@
 </div>
 
 <div class="row g-3"><div class="col-lg-8"><div class="data-card p-3"><h2 class="h5">Fila de Trabalho</h2><table class="erp-table"><thead><tr><th>Manutenção</th><th>Local</th><th>Prioridade</th><th>Status</th></tr></thead><tbody>
-{% for o in recent %}<tr><td><a href="{{url_for('maintenance.detail',order_id=o.id)}}">{{o.title}}</a></td><td>{{o.location.name}}</td><td>{{o.priority}}</td><td>{{o.status.replace('_',' ')}}</td></tr>{% else %}<tr><td colspan="4">Sem registros.</td></tr>{% endfor %}</tbody></table></div></div>
+{% for o in recent %}<tr><td><a href="{{url_for('maintenance.detail',order_id=o.id)}}">{{o.title}}</a></td><td>{{ o.location_name or (o.location.name if o.location else '-') }}</td><td>{{o.priority}}</td><td>{{o.status.replace('_',' ')}}</td></tr>{% else %}<tr><td colspan="4">Sem registros.</td></tr>{% endfor %}</tbody></table></div></div>
 <div class="col-lg-4"><div class="data-card p-3"><h2 class="h5"><i class="bi bi-wrench"></i> Próximas Manutenções</h2>{% for p in due %}<div class="border-bottom py-2"><strong>{{p.title}}</strong><br><small>{{p.next_execution.strftime('%d/%m/%Y')}}</small></div>{% else %}<p class="text-muted p-4">Nenhuma manutenção agendada.</p>{% endfor %}</div></div></div>
 {% endblock %}
 {% block scripts %}

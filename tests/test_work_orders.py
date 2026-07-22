@@ -14,7 +14,7 @@ def test_create_order(auth, app):
         "title": "Teste OS",
         "service_type": "civil",
         "category": "corretiva",
-        "location_id": location_id,
+        "location_name": "Portaria",
         "asset_name": "Bomba da piscina",
         "supplier_id": supplier_id,
         "responsible_name": "Será realizada(o) pela Construtora",
@@ -36,6 +36,7 @@ def test_create_order(auth, app):
         assert order.responsible_type == "construtora"
         assert order.assigned_to_id is None
         assert order.responsible_name == "Será realizada(o) pela Construtora"
+        assert order.location_name == "Portaria"
         assert order.asset_name == "Bomba da piscina"
         assert order.supplier_id == supplier_id
         audit = db.session.scalar(db.select(AuditLog).where(
@@ -173,7 +174,7 @@ def test_edit_order(auth, app):
         "title": "Manutencao corrigida",
         "service_type": "pintura",
         "category": "preventiva",
-        "location_id": location_id,
+        "location_name": "Torre A",
         "asset_name": "Elevador social",
         "supplier_id": supplier_id,
         "responsible_name": "Será realizada(o) pela Construtora",
@@ -196,6 +197,7 @@ def test_edit_order(auth, app):
         assert order.is_scheduled is True
         assert order.responsible_type == "construtora"
         assert order.responsible_name == "Será realizada(o) pela Construtora"
+        assert order.location_name == "Torre A"
         assert order.asset_name == "Elevador social"
         assert order.supplier_id == supplier_id
         assert order.version == 2
@@ -216,7 +218,7 @@ def test_create_order_with_photo_renders_saved_image(auth, app):
         "title": "Manutencao com foto",
         "service_type": "cftv_cameras",
         "category": "corretiva",
-        "location_id": location_id,
+        "location_name": "Entrada principal",
         "asset_name": "Camera frontal",
         "supplier_id": 0,
         "responsible_name": "Equipe interna",

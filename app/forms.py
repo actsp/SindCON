@@ -72,7 +72,7 @@ class WorkOrderForm(FlaskForm):
         ],
         validators=[DataRequired()],
     )
-    location_id = SelectField("Local", coerce=int, validators=[DataRequired()])
+    location_name = StringField("Local", validators=[DataRequired(), Length(max=160)])
     asset_name = StringField("Equipamento", validators=[Optional(), Length(max=160)])
     supplier_id = SelectField("Fornecedor", coerce=int, validators=[Optional()])
     responsible_name = StringField("Responsável", validators=[Optional(), Length(max=160)])
