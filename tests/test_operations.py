@@ -147,6 +147,51 @@ def test_delete_administrative_demand(auth, app):
         assert db.session.get(GenericTask, task_id) is None
 
 
+def test_supplier_crud(auth, app):
+    from app.extensions import db
+    from app.models import Supplier
+
+    r = auth.post("/operacoes/fornecedores", data={
+        "name": "Hidraulica Predial",
+        "specialty": "Hidraulica",
+        "document": "12.345.678/0001-90",
+        "email": "contato@hidraulica.test",
+        "phone": "(11) 4000-1000",
+        "sla_hours": "12",
+        "rating": "4.5",
+        "active": "1",
+    }, follow_redirects=True)
+    assert r.status_code == 200
+    assert "Hidraulica Predial".encode("utf-8") in r.data
+
+    with app.app_context():
+        supplier = db.session.scalar(db.select(Supplier).where(Supplier.name == "Hidraulica Predial"))
+        supplier_id = supplier.id
+
+    r = auth.post(f"/operacoes/fornecedores/{supplier_id}/editar", data={
+        "name": "Hidraulica Atualizada",
+        "specialty": "Bombas",
+        "document": "12.345.678/0001-90",
+        "email": "novo@hidraulica.test",
+        "phone": "(11) 4000-2000",
+        "sla_hours": "8",
+        "rating": "4.8",
+        "active": "1",
+    }, follow_redirects=True)
+    assert r.status_code == 200
+    assert "Hidraulica Atualizada".encode("utf-8") in r.data
+
+    with app.app_context():
+        supplier = db.session.get(Supplier, supplier_id)
+        assert supplier.specialty == "Bombas"
+        assert supplier.sla_hours == 8
+
+    r = auth.post(f"/operacoes/fornecedores/{supplier_id}/excluir", follow_redirects=True)
+    assert r.status_code == 200
+    with app.app_context():
+        assert db.session.get(Supplier, supplier_id) is None
+
+
 def test_create_incident(auth):
     r = auth.post("/operacoes/ocorrencias", data={
         "incident_type": "Convivência",

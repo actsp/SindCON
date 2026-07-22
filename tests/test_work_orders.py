@@ -1,18 +1,22 @@
 from io import BytesIO
 from app.extensions import db
-from app.models import AuditLog, Location, User, WorkOrder
+from app.models import AuditLog, Location, Supplier, User, WorkOrder
 
 
 def test_create_order(auth, app):
     with app.app_context():
         location_id = db.session.execute(db.select(Location.id)).scalar()
+        supplier = Supplier(condominium_id=1, name="Fornecedor teste", specialty="Hidraulica", active=True)
+        db.session.add(supplier)
+        db.session.commit()
+        supplier_id = supplier.id
     r = auth.post("/manutencao/ordens/nova", data={
         "title": "Teste OS",
         "service_type": "civil",
         "category": "corretiva",
         "location_id": location_id,
         "asset_name": "Bomba da piscina",
-        "supplier_name": "Fornecedor teste",
+        "supplier_id": supplier_id,
         "responsible_name": "Será realizada(o) pela Construtora",
         "description": "Descrição teste",
         "priority": "media",
@@ -33,7 +37,7 @@ def test_create_order(auth, app):
         assert order.assigned_to_id is None
         assert order.responsible_name == "Será realizada(o) pela Construtora"
         assert order.asset_name == "Bomba da piscina"
-        assert order.supplier_name == "Fornecedor teste"
+        assert order.supplier_id == supplier_id
         audit = db.session.scalar(db.select(AuditLog).where(
             AuditLog.action == "record.created",
             AuditLog.entity_type == "WorkOrder",
@@ -53,6 +57,9 @@ def test_maintenance_move_endpoint(auth, app):
     with app.app_context():
         location_id = db.session.execute(db.select(Location.id)).scalar()
         user_id = db.session.execute(db.select(User.id)).scalar()
+        supplier = Supplier(condominium_id=1, name="Elevadores ABC", specialty="Elevadores", active=True)
+        db.session.add(supplier)
+        db.session.flush()
         order = WorkOrder(
             condominium_id=1,
             location_id=location_id,
@@ -70,6 +77,7 @@ def test_maintenance_move_endpoint(auth, app):
         db.session.add(order)
         db.session.commit()
         order_id = order.id
+        supplier_id = supplier.id
 
     r = auth.patch(f"/api/v1/maintenances/{order_id}/move", json={
         "status": "em_andamento",
@@ -100,6 +108,9 @@ def test_delete_order_is_audited(auth, app):
     with app.app_context():
         location_id = db.session.execute(db.select(Location.id)).scalar()
         user_id = db.session.execute(db.select(User.id)).scalar()
+        supplier = Supplier(condominium_id=1, name="Elevadores ABC", specialty="Elevadores", active=True)
+        db.session.add(supplier)
+        db.session.flush()
         order = WorkOrder(
             condominium_id=1,
             location_id=location_id,
@@ -117,6 +128,7 @@ def test_delete_order_is_audited(auth, app):
         db.session.add(order)
         db.session.commit()
         order_id = order.id
+        supplier_id = supplier.id
 
     r = auth.post(f"/manutencao/ordens/{order_id}/excluir", follow_redirects=True)
     assert r.status_code == 200
@@ -135,6 +147,9 @@ def test_edit_order(auth, app):
     with app.app_context():
         location_id = db.session.execute(db.select(Location.id)).scalar()
         user_id = db.session.execute(db.select(User.id)).scalar()
+        supplier = Supplier(condominium_id=1, name="Elevadores ABC", specialty="Elevadores", active=True)
+        db.session.add(supplier)
+        db.session.flush()
         order = WorkOrder(
             condominium_id=1,
             location_id=location_id,
@@ -152,6 +167,7 @@ def test_edit_order(auth, app):
         db.session.add(order)
         db.session.commit()
         order_id = order.id
+        supplier_id = supplier.id
 
     r = auth.post(f"/manutencao/ordens/{order_id}/editar", data={
         "title": "Manutencao corrigida",
@@ -159,7 +175,7 @@ def test_edit_order(auth, app):
         "category": "preventiva",
         "location_id": location_id,
         "asset_name": "Elevador social",
-        "supplier_name": "Elevadores ABC",
+        "supplier_id": supplier_id,
         "responsible_name": "Será realizada(o) pela Construtora",
         "description": "Texto corrigido",
         "priority": "alta",
@@ -181,7 +197,7 @@ def test_edit_order(auth, app):
         assert order.responsible_type == "construtora"
         assert order.responsible_name == "Será realizada(o) pela Construtora"
         assert order.asset_name == "Elevador social"
-        assert order.supplier_name == "Elevadores ABC"
+        assert order.supplier_id == supplier_id
         assert order.version == 2
         audit = db.session.scalar(db.select(AuditLog).where(
             AuditLog.action == "record.updated",
@@ -202,7 +218,7 @@ def test_create_order_with_photo_renders_saved_image(auth, app):
         "category": "corretiva",
         "location_id": location_id,
         "asset_name": "Camera frontal",
-        "supplier_name": "CFTV Condominial",
+        "supplier_id": 0,
         "responsible_name": "Equipe interna",
         "description": "Descricao com foto",
         "priority": "media",

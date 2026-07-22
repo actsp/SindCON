@@ -6,7 +6,7 @@ from sqlalchemy import func
 from werkzeug.utils import secure_filename
 from ..extensions import db
 from ..forms import CommentForm, StatusForm, WorkOrderForm
-from ..models import Location, WorkOrder, WorkOrderComment, WorkOrderHistory
+from ..models import Location, Supplier, WorkOrder, WorkOrderComment, WorkOrderHistory
 from ..timezone import local_now
 from .service import MAINTENANCE_COLUMNS, MAINTENANCE_STATUS_LABELS, sync_maintenance_workflow
 
@@ -32,7 +32,13 @@ def get_order_or_404(order_id):
 
 def configure_work_order_form(form):
     locations = db.session.scalars(db.select(Location).where(Location.condominium_id == current_user.condominium_id)).all()
+    suppliers = db.session.scalars(
+        db.select(Supplier)
+        .where(Supplier.condominium_id == current_user.condominium_id, Supplier.active.is_(True))
+        .order_by(Supplier.name)
+    ).all()
     form.location_id.choices = [(x.id, x.name) for x in locations]
+    form.supplier_id.choices = [(0, "Nenhum fornecedor")] + [(x.id, x.name) for x in suppliers]
     return form
 
 
@@ -106,8 +112,8 @@ def create_order():
             assigned_to_id=None,
             responsible_name=form.responsible_name.data or None,
             responsible_type=responsible_type_from_form(form),
-            supplier_id=None,
-            supplier_name=form.supplier_name.data or None,
+            supplier_id=form.supplier_id.data or None,
+            supplier_name=None,
             title=form.title.data,
             service_type=form.service_type.data,
             category=form.category.data,
@@ -144,7 +150,7 @@ def edit_order(order_id):
     configure_work_order_form(form)
     if request.method == "GET":
         form.asset_name.data = order.asset_name or (order.asset.name if order.asset else "")
-        form.supplier_name.data = order.supplier_name or (order.supplier.name if order.supplier else "")
+        form.supplier_id.data = order.supplier_id or 0
         form.responsible_name.data = order.responsible_name or (order.assigned_to.name if order.assigned_to else "")
         form.status.data = order.status
         form.is_recurring.data = "1" if order.is_recurring else "0"
@@ -157,8 +163,8 @@ def edit_order(order_id):
         order.assigned_to_id = None
         order.responsible_name = form.responsible_name.data or None
         order.responsible_type = responsible_type_from_form(form)
-        order.supplier_id = None
-        order.supplier_name = form.supplier_name.data or None
+        order.supplier_id = form.supplier_id.data or None
+        order.supplier_name = None
         order.title = form.title.data
         order.service_type = form.service_type.data
         order.category = form.category.data

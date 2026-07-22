@@ -3,12 +3,42 @@ from decimal import Decimal, InvalidOperation
 from flask import Blueprint, jsonify, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 from ..extensions import db
-from ..models import GenericTask, Incident, Supplier, KnowledgeBase, CalendarEvent, Asset, Location
+from ..models import GenericTask, Incident, Supplier, KnowledgeBase, CalendarEvent, Asset, Location, WorkOrder
 from ..purchase_quotes import quote_purchase_task, quote_purchase_tasks
 
 operations_bp = Blueprint("operations", __name__)
 
 MODULE_LABELS = {"pendencia":"Pendências","demanda":"Demandas Administrativas","compra":"Compras"}
+
+
+def parse_supplier_rating():
+    raw_value = (request.form.get("rating") or "").strip().replace(",", ".")
+    if not raw_value:
+        return None
+    return Decimal(raw_value)
+
+
+def parse_supplier_sla():
+    raw_value = (request.form.get("sla_hours") or "").strip()
+    return int(raw_value) if raw_value else 24
+
+
+def apply_supplier_form(supplier):
+    supplier.name = request.form["name"]
+    supplier.document = request.form.get("document")
+    supplier.email = request.form.get("email")
+    supplier.phone = request.form.get("phone")
+    supplier.specialty = request.form.get("specialty")
+    supplier.rating = parse_supplier_rating()
+    supplier.sla_hours = parse_supplier_sla()
+    supplier.active = bool(request.form.get("active"))
+
+
+def get_supplier_or_404(supplier_id):
+    supplier = db.session.get(Supplier, supplier_id)
+    if not supplier or supplier.condominium_id != current_user.condominium_id:
+        abort(404)
+    return supplier
 
 
 def parse_task_due_date():
@@ -154,12 +184,55 @@ def incidents():
     rows = db.session.scalars(db.select(Incident).where(Incident.condominium_id==current_user.condominium_id).order_by(Incident.created_at.desc())).all()
     return render_template("operations/incidents.html", rows=rows)
 
-@operations_bp.route("/fornecedores")
+@operations_bp.route("/fornecedores", methods=["GET", "POST"])
 @login_required
 def suppliers():
-    rows = db.session.scalars(db.select(Supplier).where(Supplier.condominium_id==current_user.condominium_id)).all()
-    return render_template("operations/simple_table.html", title="Fornecedores", columns=["Nome","Especialidade","Telefone","SLA","Avaliação"],
-                           rows=[[x.name,x.specialty or "-",x.phone or "-",f"{x.sla_hours}h",str(x.rating or 0)] for x in rows])
+    if request.method == "POST":
+        supplier = Supplier(condominium_id=current_user.condominium_id)
+        try:
+            apply_supplier_form(supplier)
+        except (InvalidOperation, ValueError):
+            flash("Informe avaliação e SLA válidos.", "danger")
+            return redirect(url_for("operations.suppliers"))
+        db.session.add(supplier)
+        db.session.commit()
+        flash("Fornecedor cadastrado.", "success")
+        return redirect(url_for("operations.suppliers"))
+    rows = db.session.scalars(
+        db.select(Supplier)
+        .where(Supplier.condominium_id == current_user.condominium_id)
+        .order_by(Supplier.name)
+    ).all()
+    return render_template("operations/suppliers.html", rows=rows)
+
+
+@operations_bp.route("/fornecedores/<int:supplier_id>/editar", methods=["POST"])
+@login_required
+def edit_supplier(supplier_id):
+    supplier = get_supplier_or_404(supplier_id)
+    try:
+        apply_supplier_form(supplier)
+    except (InvalidOperation, ValueError):
+        flash("Informe avaliação e SLA válidos.", "danger")
+        return redirect(url_for("operations.suppliers"))
+    db.session.commit()
+    flash("Fornecedor atualizado.", "success")
+    return redirect(url_for("operations.suppliers"))
+
+
+@operations_bp.route("/fornecedores/<int:supplier_id>/excluir", methods=["POST"])
+@login_required
+def delete_supplier(supplier_id):
+    supplier = get_supplier_or_404(supplier_id)
+    db.session.execute(
+        db.update(WorkOrder)
+        .where(WorkOrder.condominium_id == current_user.condominium_id, WorkOrder.supplier_id == supplier.id)
+        .values(supplier_id=None)
+    )
+    db.session.delete(supplier)
+    db.session.commit()
+    flash("Fornecedor excluído.", "success")
+    return redirect(url_for("operations.suppliers"))
 
 @operations_bp.route("/ativos")
 @login_required

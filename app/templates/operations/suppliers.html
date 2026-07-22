@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Fornecedores</h1>
+    <p class="text-muted">Cadastre fornecedores para uso direto nas manutenções.</p>
+  </div>
+  <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newSupplierModal"><i class="bi bi-plus"></i> Novo fornecedor</button>
+</div>
+
+<div class="data-card">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>Especialidade</th>
+        <th>Documento</th>
+        <th>Contato</th>
+        <th>SLA</th>
+        <th>Avaliação</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for x in rows %}
+      <tr>
+        <td><strong>{{ x.name }}</strong></td>
+        <td>{{ x.specialty or '-' }}</td>
+        <td>{{ x.document or '-' }}</td>
+        <td>{{ x.phone or '-' }}{% if x.email %}<br><small class="text-muted">{{ x.email }}</small>{% endif %}</td>
+        <td>{{ x.sla_hours or 24 }}h</td>
+        <td>{{ x.rating or '-' }}</td>
+        <td><span class="badge text-bg-{{ 'success' if x.active else 'secondary' }}">{{ 'Ativo' if x.active else 'Inativo' }}</span></td>
+        <td>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editSupplier{{ x.id }}" title="Editar">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <form method="post" action="{{ url_for('operations.delete_supplier', supplier_id=x.id) }}" onsubmit="return confirm('Excluir este fornecedor definitivamente?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center p-5 text-muted">Nenhum fornecedor cadastrado.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% for x in rows %}
+<div class="modal fade" id="editSupplier{{ x.id }}">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{{ url_for('operations.edit_supplier', supplier_id=x.id) }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title">Editar fornecedor</h2>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body modal-form-grid">
+        <label class="full">Nome *<input name="name" required maxlength="160" class="form-control" value="{{ x.name }}"></label>
+        <label>Especialidade<input name="specialty" maxlength="120" class="form-control" value="{{ x.specialty or '' }}"></label>
+        <label>Documento<input name="document" maxlength="30" class="form-control" value="{{ x.document or '' }}"></label>
+        <label>E-mail<input type="email" name="email" maxlength="160" class="form-control" value="{{ x.email or '' }}"></label>
+        <label>Telefone<input name="phone" maxlength="30" class="form-control" value="{{ x.phone or '' }}"></label>
+        <label>SLA em horas<input type="number" name="sla_hours" min="0" step="1" class="form-control" value="{{ x.sla_hours or 24 }}"></label>
+        <label>Avaliação<input type="number" name="rating" min="0" max="5" step="0.1" class="form-control" value="{{ x.rating or '' }}"></label>
+        <label class="d-flex align-items-end gap-2"><input type="checkbox" name="active" value="1" {% if x.active %}checked{% endif %}> Ativo</label>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-dark">Salvar alterações</button></div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<div class="modal fade" id="newSupplierModal">
+  <div class="modal-dialog modal-lg">
+    <form method="post" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title">Novo fornecedor</h2>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body modal-form-grid">
+        <label class="full">Nome *<input name="name" required maxlength="160" class="form-control"></label>
+        <label>Especialidade<input name="specialty" maxlength="120" class="form-control"></label>
+        <label>Documento<input name="document" maxlength="30" class="form-control"></label>
+        <label>E-mail<input type="email" name="email" maxlength="160" class="form-control"></label>
+        <label>Telefone<input name="phone" maxlength="30" class="form-control"></label>
+        <label>SLA em horas<input type="number" name="sla_hours" min="0" step="1" class="form-control" value="24"></label>
+        <label>Avaliação<input type="number" name="rating" min="0" max="5" step="0.1" class="form-control"></label>
+        <label class="d-flex align-items-end gap-2"><input type="checkbox" name="active" value="1" checked> Ativo</label>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-dark">Salvar</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
