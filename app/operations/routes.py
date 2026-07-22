@@ -10,6 +10,40 @@ operations_bp = Blueprint("operations", __name__)
 
 MODULE_LABELS = {"pendencia":"Pendências","demanda":"Demandas Administrativas","compra":"Compras"}
 
+
+def parse_task_due_date():
+    return date.fromisoformat(request.form["due_date"]) if request.form.get("due_date") else None
+
+
+def parse_estimated_value():
+    raw_value = (request.form.get("estimated_value") or "").strip().replace(",", ".")
+    if not raw_value:
+        return None
+    return Decimal(raw_value)
+
+
+def get_task_or_404(module, task_id):
+    if module not in MODULE_LABELS:
+        abort(404)
+    task = db.session.get(GenericTask, task_id)
+    if not task or task.condominium_id != current_user.condominium_id or task.module != module:
+        abort(404)
+    return task
+
+
+def apply_task_form(task):
+    task.title = request.form["title"]
+    task.description = request.form.get("description")
+    task.priority = request.form.get("priority", "media")
+    task.status = request.form.get("status", "aberta")
+    task.origin = request.form.get("origin")
+    task.category = request.form.get("category")
+    task.due_date = parse_task_due_date()
+    task.next_action = request.form.get("next_action")
+    if task.module == "compra":
+        task.estimated_value = parse_estimated_value()
+
+
 @operations_bp.route("/tarefas/<module>", methods=["GET","POST"])
 @login_required
 def tasks(module):
@@ -20,9 +54,9 @@ def tasks(module):
             title=request.form["title"], description=request.form.get("description"),
             priority=request.form.get("priority","media"), status=request.form.get("status","aberta"),
             origin=request.form.get("origin"), category=request.form.get("category"),
-            due_date=date.fromisoformat(request.form["due_date"]) if request.form.get("due_date") else None,
+            due_date=parse_task_due_date(),
             next_action=request.form.get("next_action"),
-            estimated_value=request.form.get("estimated_value") or None
+            estimated_value=parse_estimated_value() if module == "compra" else None
         )
         db.session.add(item); db.session.commit()
         flash(f"{MODULE_LABELS[module][:-1]} registrada.", "success")
@@ -33,6 +67,31 @@ def tasks(module):
     rows = db.session.scalars(stmt.order_by(GenericTask.created_at.desc())).all()
     purchase_quotes = quote_purchase_tasks(rows) if module == "compra" else {}
     return render_template("operations/tasks.html", module=module, label=MODULE_LABELS[module], rows=rows, purchase_quotes=purchase_quotes)
+
+
+@operations_bp.route("/tarefas/<module>/<int:task_id>/editar", methods=["POST"])
+@login_required
+def edit_task(module, task_id):
+    task = get_task_or_404(module, task_id)
+    try:
+        apply_task_form(task)
+    except (InvalidOperation, ValueError):
+        flash("Informe um valor estimado válido.", "danger")
+        return redirect(url_for("operations.tasks", module=module))
+    db.session.commit()
+    flash(f"{MODULE_LABELS[module][:-1]} atualizada.", "success")
+    return redirect(url_for("operations.tasks", module=module))
+
+
+@operations_bp.route("/tarefas/<module>/<int:task_id>/excluir", methods=["POST"])
+@login_required
+def delete_task(module, task_id):
+    task = get_task_or_404(module, task_id)
+    db.session.delete(task)
+    db.session.commit()
+    flash(f"{MODULE_LABELS[module][:-1]} excluída.", "success")
+    return redirect(url_for("operations.tasks", module=module))
+
 
 @operations_bp.route("/tarefas/compra/<int:task_id>/valor-estimado", methods=["POST"])
 @login_required

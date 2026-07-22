@@ -87,6 +87,66 @@ def test_update_purchase_estimated_value(auth, app, monkeypatch):
         assert float(task.estimated_value) == 42.5
 
 
+def test_edit_administrative_demand(auth, app):
+    from app.extensions import db
+    from app.models import GenericTask
+
+    with app.app_context():
+        task = GenericTask(
+            condominium_id=1,
+            module="demanda",
+            title="Documento antigo",
+            priority="media",
+            status="solicitado",
+        )
+        db.session.add(task)
+        db.session.commit()
+        task_id = task.id
+
+    r = auth.post(f"/operacoes/tarefas/demanda/{task_id}/editar", data={
+        "title": "Atualizar AVCB",
+        "description": "Conferir documentacao",
+        "priority": "alta",
+        "status": "em_andamento",
+        "origin": "Conselho",
+        "category": "Documentos",
+        "due_date": "2026-08-10",
+        "next_action": "Solicitar certidao",
+    }, follow_redirects=True)
+    assert r.status_code == 200
+    assert "Atualizar AVCB".encode("utf-8") in r.data
+
+    with app.app_context():
+        task = db.session.get(GenericTask, task_id)
+        assert task.title == "Atualizar AVCB"
+        assert task.priority == "alta"
+        assert task.status == "em_andamento"
+        assert task.category == "Documentos"
+
+
+def test_delete_administrative_demand(auth, app):
+    from app.extensions import db
+    from app.models import GenericTask
+
+    with app.app_context():
+        task = GenericTask(
+            condominium_id=1,
+            module="demanda",
+            title="Remover demanda",
+            priority="media",
+            status="solicitado",
+        )
+        db.session.add(task)
+        db.session.commit()
+        task_id = task.id
+
+    r = auth.post(f"/operacoes/tarefas/demanda/{task_id}/excluir", follow_redirects=True)
+    assert r.status_code == 200
+
+    with app.app_context():
+        assert db.session.get(GenericTask, task_id) is None
+
+
 def test_create_incident(auth):
     r = auth.post("/operacoes/ocorrencias", data={
         "incident_type": "Convivência",

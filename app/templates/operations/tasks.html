@@ -13,7 +13,7 @@
   <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newModal"><i class="bi bi-plus"></i> Nova</button>
 </div>
 <form class="toolbar"><input name="q" class="form-control" placeholder="Buscar por título ou descrição..."><button class="btn btn-outline-secondary">Buscar</button></form>
-<div class="data-card"><table class="erp-table"><thead><tr><th>Título</th><th>Prioridade</th><th>Status</th><th>Categoria</th><th>Prazo</th><th>Valor estimado</th>{% if module == 'compra' %}<th>Valor médio</th><th>Faixa de busca</th><th>Link</th>{% endif %}</tr></thead><tbody>
+<div class="data-card"><table class="erp-table"><thead><tr><th>Título</th><th>Prioridade</th><th>Status</th><th>Categoria</th><th>Prazo</th><th>Valor estimado</th>{% if module == 'compra' %}<th>Valor médio</th><th>Faixa de busca</th><th>Link</th>{% endif %}<th>Ações</th></tr></thead><tbody>
 {% for x in rows %}
 {% set quote = purchase_quotes.get(x.id) if module == 'compra' else None %}
 <tr data-purchase-row="{{ x.id }}">
@@ -52,8 +52,31 @@
     {% endif %}
   </td>
   {% endif %}
+  <td>
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal{{ x.id }}" title="Editar">
+        <i class="bi bi-pencil"></i>
+      </button>
+      <form method="post" action="{{ url_for('operations.delete_task', module=module, task_id=x.id) }}" onsubmit="return confirm('Excluir este registro definitivamente?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+      </form>
+    </div>
+  </td>
 </tr>
-{% else %}<tr><td colspan="{% if module == 'compra' %}9{% else %}6{% endif %}" class="text-center p-5 text-muted">Nenhum registro encontrado.</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<tr><td colspan="{% if module == 'compra' %}10{% else %}7{% endif %}" class="text-center p-5 text-muted">Nenhum registro encontrado.</td></tr>{% endfor %}</tbody></table></div>
+
+{% for x in rows %}
+<div class="modal fade" id="editModal{{ x.id }}"><div class="modal-dialog modal-lg"><form method="post" action="{{ url_for('operations.edit_task', module=module, task_id=x.id) }}" class="modal-content"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="modal-header"><h2 class="modal-title">Editar {{ label[:-1] }}</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body modal-form-grid"><label class="full">Título *<input name="title" required class="form-control" value="{{ x.title }}"></label><label class="full">Descrição<textarea name="description" class="form-control">{{ x.description or '' }}</textarea></label>
+<label>Prioridade<select name="priority" class="form-select"><option value="baixa" {% if x.priority=='baixa' %}selected{% endif %}>baixa</option><option value="media" {% if x.priority=='media' %}selected{% endif %}>media</option><option value="alta" {% if x.priority=='alta' %}selected{% endif %}>alta</option><option value="urgente" {% if x.priority=='urgente' %}selected{% endif %}>urgente</option></select></label>
+<label>Status<select name="status" class="form-select"><option value="aberta" {% if x.status=='aberta' %}selected{% endif %}>aberta</option><option value="solicitado" {% if x.status=='solicitado' %}selected{% endif %}>solicitado</option><option value="aprovado" {% if x.status=='aprovado' %}selected{% endif %}>aprovado</option><option value="em_andamento" {% if x.status=='em_andamento' %}selected{% endif %}>em_andamento</option><option value="concluida" {% if x.status=='concluida' %}selected{% endif %}>concluida</option></select></label>
+<label>Origem<input name="origin" class="form-control" value="{{ x.origin or '' }}"></label><label>Categoria<input name="category" class="form-control" value="{{ x.category or '' }}"></label>
+<label>Prazo<input type="date" name="due_date" class="form-control" value="{{ x.due_date.isoformat() if x.due_date else '' }}"></label><label>Próxima ação<input name="next_action" class="form-control" value="{{ x.next_action or '' }}"></label>
+{% if module=='compra' %}<label>Valor estimado<input type="number" step=".01" min="0" name="estimated_value" class="form-control" value="{{ x.estimated_value or '' }}"></label>{% endif %}</div>
+<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-dark">Salvar alterações</button></div></form></div></div>
+{% endfor %}
+
 <div class="modal fade" id="newModal"><div class="modal-dialog modal-lg"><form method="post" class="modal-content"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="modal-header"><h2 class="modal-title">Nova {{ label[:-1] }}</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
 <div class="modal-body modal-form-grid"><label class="full">Título *<input name="title" required class="form-control"></label><label class="full">Descrição<textarea name="description" class="form-control"></textarea></label>
 <label>Prioridade<select name="priority" class="form-select"><option>baixa</option><option selected>media</option><option>alta</option><option>urgente</option></select></label>
