@@ -117,6 +117,14 @@ python app.py
 
 Acesse: `http://localhost:5000`
 
+Banco SQLite local oficial:
+
+```text
+instance/sindcon.db
+```
+
+Nomes antigos de banco local nao devem mais ser usados. Caso exista algum arquivo antigo na pasta `instance/`, mantenha-o apenas como backup historico e use sempre `sindcon.db` para o desenvolvimento atual.
+
 Usuarios de demonstracao:
 
 | Perfil | E-mail | Senha |
@@ -410,35 +418,90 @@ PYTHON_VERSION=3.12.7
 
 ### Upload e deploy via Git
 
-Use este fluxo sempre que terminar uma alteracao local:
+O Render publica automaticamente quando recebe um `git push` ou merge na branch configurada no Web Service. Nesta atualizacao, a branch local e:
 
-```bash
-git status
-git add .
-git commit -m "Atualiza SindCON"
-git push origin main
+```text
+codex/sindcon-pwa-wsgi-docker
 ```
 
-Se estiver trabalhando nesta branch:
+Antes de mexer no Render, envie essa branch para o GitHub. No terminal, dentro da pasta do projeto:
+
+```text
+C:\Users\massa\Documents\SindusCON_ERP
+```
+
+rode:
 
 ```bash
+git remote -v
 git status
 git add .
 git commit -m "Atualiza SindCON para WSGI Docker PWA"
-git push origin codex/sindcon-pwa-wsgi-docker
+git push -u origin codex/sindcon-pwa-wsgi-docker
 ```
 
-Para publicar essa branch no Render, escolha uma das opcoes:
+O comando `git remote -v` mostra para qual repositorio o push sera enviado. Use a URL exibida ali para abrir o repositorio no GitHub.
 
-- Altere temporariamente a branch monitorada no painel do Render para `codex/sindcon-pwa-wsgi-docker`.
-- Abra um Pull Request para `main`, faca o merge e deixe o Render fazer o deploy automatico de `main`.
+Se o Git responder que nao ha nada para commit, pule o `git commit` e rode apenas o `git push`.
 
-Depois do push, acompanhe no Render:
+Depois escolha apenas uma das opcoes abaixo.
 
-1. Abra o Web Service `sindcon`.
-2. Entre em `Events` ou `Deploys`.
-3. Confirme que o build terminou com sucesso.
-4. Acesse `/api/health` na URL publica.
+#### Opcao A: testar no Render usando esta branch
+
+Use esta opcao se quiser testar esta versao no Render antes de juntar com a branch `main`.
+
+1. Acesse `https://dashboard.render.com`.
+2. No menu do Render, entre no seu workspace.
+3. Clique no Web Service `sindcon`.
+4. No menu lateral do servico, abra `Settings`.
+5. Procure a area de Git, normalmente chamada `Build & Deploy`, `Git` ou `Repository`.
+6. No campo `Branch`, troque `main` por `codex/sindcon-pwa-wsgi-docker`.
+7. Salve a alteracao.
+8. Volte para a pagina `Deploys`.
+9. Clique em `Manual Deploy` e escolha `Deploy latest commit` se o deploy nao iniciar sozinho.
+
+Quando terminar o teste, volte em `Settings` e troque a branch de volta para `main`, se essa for a branch oficial de producao.
+
+#### Opcao B: publicar pela branch main
+
+Use esta opcao se a branch `main` for a producao oficial.
+
+1. Abra no GitHub o repositorio exibido por `git remote -v`.
+2. Confirme que a branch `codex/sindcon-pwa-wsgi-docker` ja foi enviada com `git push -u origin codex/sindcon-pwa-wsgi-docker`.
+3. Se aparecer uma faixa amarela com o botao `Compare & pull request`, clique nele.
+4. Na tela do Pull Request, confira os campos no topo da pagina:
+   - `base`: deve ser `main`.
+   - `compare`: deve ser `codex/sindcon-pwa-wsgi-docker`.
+5. Se `base` nao estiver como `main`, clique no seletor de `base` e escolha `main`.
+6. Se `compare` nao estiver como `codex/sindcon-pwa-wsgi-docker`, clique no seletor de `compare` e escolha essa branch.
+7. Escreva um titulo simples, por exemplo: `Atualiza SindCON para WSGI Docker PWA`.
+8. Clique em `Create pull request`.
+9. Revise a aba `Files changed` para conferir os arquivos alterados.
+10. Se estiver tudo certo, clique em `Merge pull request`.
+11. Confirme em `Confirm merge`.
+12. O Render deve iniciar o deploy automatico da branch `main`.
+
+Se o botao `Compare & pull request` nao aparecer:
+
+1. No repositorio do GitHub, clique na aba `Pull requests`.
+2. Clique em `New pull request`.
+3. Em `base`, selecione `main`.
+4. Em `compare`, selecione `codex/sindcon-pwa-wsgi-docker`.
+5. Confira a lista de arquivos alterados.
+6. Clique em `Create pull request`.
+7. Depois siga os passos de revisao e merge acima.
+
+### Acompanhar o deploy no Render
+
+Depois do push ou merge:
+
+1. Acesse `https://dashboard.render.com`.
+2. Clique no Web Service `sindcon`.
+3. Abra `Deploys` no menu lateral.
+4. Clique no deploy mais recente para acompanhar o log de build.
+5. Aguarde o status mudar para `Live`.
+6. Abra a URL publica do servico, exibida no topo da pagina do Web Service.
+7. Teste o health check adicionando `/api/health` ao final da URL.
 
 Exemplo:
 

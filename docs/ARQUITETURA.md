@@ -46,6 +46,8 @@ Esse desenho facilita integrar o ERP com filas, mensageria, n8n, Make, Zapier, b
 
 A URL e definida por `DATABASE_URL`:
 
-- SQLite: `sqlite:///instance/sindcon.db`
+- SQLite local oficial: `sqlite:///instance/sindcon.db`
+
+Nomes antigos de banco local nao devem mais ser usados. A base local do projeto atual deve permanecer como `sindcon.db`.
 - PostgreSQL: `postgresql+psycopg://user:pass@host/db`
 - MySQL: `mysql+pymysql://user:pass@host/db`
