@@ -427,7 +427,7 @@ codex/sindcon-pwa-wsgi-docker
 Antes de mexer no Render, envie essa branch para o GitHub. No terminal, dentro da pasta do projeto:
 
 ```text
-C:\Users\massa\Documents\SindusCON_ERP
+C:\Users\massa\Documents\SindCON_ERP
 ```
 
 rode:
