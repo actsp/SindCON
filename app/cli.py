@@ -31,7 +31,8 @@ def register_commands(app):
             user.role = "superadmin"
             user.active = True
             user.condominium_id = user.condominium_id or condo.id
-            click.echo(f"Administrador ja existia e foi confirmado: {email}")
+            user.set_password(password)
+            click.echo(f"Administrador ja existia e teve acesso redefinido: {email}")
         else:
             user = User(
                 condominium_id=condo.id,
@@ -92,7 +93,7 @@ def register_commands(app):
         db.session.add_all([KnowledgeBase(condominium_id=condo.id,title="Manual do Portão",category="Manuais",content="Procedimentos de operação e emergência."),
                             KnowledgeBase(condominium_id=condo.id,title="Plano de Emergência",category="Segurança",content="Rotas e responsáveis.")])
         db.session.add(CalendarEvent(condominium_id=condo.id,title="Visita técnica elevadores",event_type="manutenção",start_at=datetime.now()+timedelta(days=2),location="Torre A"))
-        db.session.add(WebhookSubscription(condominium_id=condo.id,name="Exemplo n8n",target_url="https://example.com/webhook/sindcon-erp",events=["work_order.created","work_order.status_changed"],active=False))
+        db.session.add(WebhookSubscription(condominium_id=condo.id,name="Exemplo n8n",target_url="https://example.com/webhook/sindcon",events=["work_order.created","work_order.status_changed"],active=False))
         db.session.commit();click.echo("ERP populado com dados de demonstração.")
 
     @app.cli.command("run-automations")

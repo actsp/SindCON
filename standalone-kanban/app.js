@@ -1,4 +1,4 @@
-const KEY="appmanu-kanban-v1";let targetColumn=null;
+const KEY="sindcon-kanban-v1";let targetColumn=null;
 const demo=()=>({columns:[
 {id:crypto.randomUUID(),name:"A Fazer",cards:[{id:crypto.randomUUID(),title:"Revisar portão",description:"Verificar ruído e sensores",priority:"Alta"}]},
 {id:crypto.randomUUID(),name:"Em Progresso",cards:[{id:crypto.randomUUID(),title:"Limpeza caixa d'água",description:"Acompanhar fornecedor",priority:"Média"}]},

@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const key = "sinduscon_maintenance_view";
+  const key = "sindcon_maintenance_view";
   const table = document.getElementById("maintenanceTableView");
   const kanban = document.getElementById("maintenanceKanbanView");
   const buttons = document.querySelectorAll(".maintenance-view-btn");
@@ -25,3 +25,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
   applyView(localStorage.getItem(key) || defaultView);
 });
+

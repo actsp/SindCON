@@ -7,7 +7,7 @@ def test_health_endpoint(client):
     assert r.status_code == 200
     data = r.get_json()
     assert data["status"] == "ok"
-    assert data["application"] == "SindCON_ERP"
+    assert data["application"] == "SindCON"
 
 def test_authenticated_layout_includes_animated_bottom_tabbar(auth):
     r = auth.get("/")
@@ -47,3 +47,4 @@ def test_maintenance_kanban_endpoints(auth):
     kanban = auth.get("/api/v1/maintenances/kanban")
     assert kanban.status_code == 200
     assert "columns" in kanban.get_json()
+

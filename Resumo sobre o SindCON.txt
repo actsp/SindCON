@@ -1,0 +1,94 @@
+﻿O SindCON Ã© uma plataforma web em Python Flask para gestÃ£o operacional de condomÃ­nios, pensada como um ERP comercial: multiusuÃ¡rio, modular, responsivo, auditÃ¡vel e preparado para evoluir com APIs REST, automaÃ§Ãµes e integraÃ§Ãµes futuras.
+Objetivo
+Centralizar a gestÃ£o do condomÃ­nio em uma Ãºnica aplicaÃ§Ã£o: manutenÃ§Ãµes, tarefas operacionais, compras, ocorrÃªncias, pendÃªncias, fornecedores, ativos, relatÃ³rios, indicadores, usuÃ¡rios, auditoria e histÃ³rico de aÃ§Ãµes.
+Estrutura TÃ©cnica
+O projeto usa uma arquitetura modular em Flask, com:
+app/: nÃºcleo da aplicaÃ§Ã£o e mÃ³dulos funcionais.
+app/api/: endpoints REST.
+app/maintenance/: gestÃ£o de manutenÃ§Ãµes.
+app/operations/: tarefas, compras, ocorrÃªncias e operaÃ§Ãµes.
+app/admin/: usuÃ¡rios, permissÃµes, logs e auditoria.
+scraperlib/: biblioteca central de scraping incorporada ao mÃ³dulo de compras.
+migrations/: controle evolutivo do banco.
+templates/ e static/: interface web, CSS e JavaScript.
+app.py: entrada principal da aplicaÃ§Ã£o.
+render.yaml: configuraÃ§Ã£o para deploy no Render.
+MÃ³dulos e Funcionalidades
+O sistema possui mÃ³dulos para:
+Painel geral com indicadores e grÃ¡ficos.
+ManutenÃ§Ãµes corretivas, preventivas, recorrentes e agendadas.
+Kanban de manutenÃ§Ãµes com drag and drop.
+Compras com validaÃ§Ã£o automÃ¡tica de preÃ§os via scraping.
+PendÃªncias, ocorrÃªncias e demandas administrativas.
+Fornecedores, ativos/equipamentos e base de informaÃ§Ãµes.
+Agenda operacional.
+RelatÃ³rios em PDF.
+AdministraÃ§Ã£o de usuÃ¡rios e permissÃµes.
+HistÃ³rico de login e auditoria de aÃ§Ãµes.
+API REST para futuras automaÃ§Ãµes.
+GestÃ£o e Indicadores
+O Painel oferece visÃ£o gerencial do condomÃ­nio, com indicadores e grÃ¡ficos sobre:
+Status das manutenÃ§Ãµes.
+PendÃªncias abertas por prioridade.
+OcorrÃªncias por prioridade.
+Itens urgentes.
+Registros recentes.
+Atividades prÃ³ximas do vencimento.
+Isso transforma o sistema em uma ferramenta de controle operacional, permitindo acompanhar gargalos, priorizar aÃ§Ãµes e tomar decisÃµes com base em dados.
+GestÃ£o de ManutenÃ§Ãµes
+O mÃ³dulo de manutenÃ§Ãµes Ã© um dos principais nÃºcleos do SindCON. Ele permite cadastrar, editar, excluir, acompanhar e auditar ordens de manutenÃ§Ã£o com campos como:
+Tipo de serviÃ§o.
+ResponsÃ¡vel.
+Status.
+Prioridade.
+Local.
+DescriÃ§Ã£o.
+Datas.
+Valor estimado.
+Foto da manutenÃ§Ã£o.
+ManutenÃ§Ã£o recorrente.
+ManutenÃ§Ã£o agendada.
+Os status contemplam o fluxo operacional completo:
+Aberta.
+Em andamento.
+Aguardando Terceiro.
+Em AprovaÃ§Ã£o.
+ConcluÃ­da.
+Cancelada.
+TambÃ©m hÃ¡ histÃ³rico de movimentaÃ§Ãµes, atualizaÃ§Ã£o de datas de inÃ­cio/conclusÃ£o e registro auditÃ¡vel das alteraÃ§Ãµes.
+Kanban de ManutenÃ§Ãµes
+O sistema oferece visualizaÃ§Ã£o em Tabela e Kanban, com preferÃªncia salva no localStorage.
+O Kanban permite visualizar as manutenÃ§Ãµes por etapa, como:
+Aberta.
+Em andamento.
+Aguardando terceiro.
+ConcluÃ­da.
+Seus principais benefÃ­cios sÃ£o:
+VisÃ£o rÃ¡pida do volume de trabalho em cada fase.
+Facilidade para identificar gargalos.
+OrganizaÃ§Ã£o visual das prioridades.
+MovimentaÃ§Ã£o intuitiva por drag and drop.
+AtualizaÃ§Ã£o automÃ¡tica no banco via API REST.
+Melhor acompanhamento da equipe operacional.
+Ao arrastar um cartÃ£o no Kanban, o sistema atualiza status, coluna, posiÃ§Ã£o, versÃ£o e datas aplicÃ¡veis, alÃ©m de registrar o movimento no histÃ³rico.
+Funcionalidade de Scraping em Compras
+Um dos diferenciais mais fortes do SindCON estÃ¡ no mÃ³dulo de Compras, que incorpora a biblioteca central scraperlib.
+Antes de exibir a tabela de compras, o sistema realiza uma busca por scraping usando o tÃ­tulo do item cadastrado. A lÃ³gica compara o Valor Estimado informado no ERP com a faixa de preÃ§os encontrada na busca do BuscapÃ©.
+A regra Ã©:
+Se minimum_price <= Valor_Estimado <= maximum_price
+entÃ£o exibe âœ… Dentro
+senÃ£o exibe âš ï¸ Fora
+AlÃ©m disso, o sistema exibe:
+Valor mÃ­nimo encontrado.
+Valor mÃ¡ximo encontrado.
+Valor mÃ©dio encontrado.
+Link de referÃªncia da busca.
+IndicaÃ§Ã£o visual se o orÃ§amento estÃ¡ dentro ou fora da variaÃ§Ã£o de mercado.
+Essa funcionalidade agrega muito valor comercial ao sistema, porque ajuda o condomÃ­nio a:
+Validar se uma compra estÃ¡ compatÃ­vel com o mercado.
+Evitar orÃ§amentos superfaturados.
+Dar mais transparÃªncia ao sÃ­ndico e conselho.
+Apoiar decisÃµes de aprovaÃ§Ã£o de compras.
+Registrar uma referÃªncia objetiva de preÃ§o.
+Melhorar controle financeiro e governanÃ§a.
+Em resumo, o SindCON nÃ£o Ã© apenas um cadastro de tarefas: ele Ã© uma plataforma de gestÃ£o operacional com indicadores, controle, auditoria, automaÃ§Ã£o futura e inteligÃªncia prÃ¡tica aplicada Ã  rotina de condomÃ­nios.

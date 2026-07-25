@@ -138,3 +138,4 @@ flask --app app.py dispatch-webhooks --limit 50
 ```
 
 Quando um webhook possui `secret`, o ERP envia o cabecalho `X-SindCON-Signature` no formato `sha256=<hmac>`.
+

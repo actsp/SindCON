@@ -2,6 +2,7 @@ from pathlib import Path
 from flask import Flask, jsonify
 from config import BaseConfig
 from .extensions import db, migrate, login_manager, csrf, openapi
+from .version import get_version
 
 def create_app(config_object=BaseConfig):
     app = Flask(__name__, instance_relative_config=True)
@@ -52,9 +53,17 @@ def create_app(config_object=BaseConfig):
     def uploaded_file(filename):
         return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
+    @app.get("/manifest.json")
+    def manifest():
+        return send_from_directory(app.static_folder, "manifest.json")
+
+    @app.get("/service-worker.js")
+    def service_worker():
+        return send_from_directory(app.static_folder, "service-worker.js", mimetype="application/javascript")
+
     @app.get("/api/health")
     def health():
-        return jsonify(status="ok", application="SindCON_ERP", feature="Animated Bottom Tab Bar")
+        return jsonify(status="ok", application="SindCON", version=get_version(), feature="Animated Bottom Tab Bar")
 
     from .cli import register_commands
     register_commands(app)

@@ -68,7 +68,7 @@ def dispatch_webhooks(limit=50):
         }).encode("utf-8")
         ok = True
         for hook in matching_hooks:
-            headers = {"Content-Type": "application/json", "User-Agent": "SindCON_ERP-Webhooks/1.0"}
+            headers = {"Content-Type": "application/json", "User-Agent": "SindCON-Webhooks/1.0"}
             if hook.secret:
                 signature = hmac.new(hook.secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
                 headers["X-SindCON-Signature"] = f"sha256={signature}"
@@ -88,3 +88,4 @@ def dispatch_webhooks(limit=50):
         failed += 0 if ok else 1
     db.session.commit()
     return {"events": len(events), "delivered": delivered, "failed": failed}
+

@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initGpsButton();
   initAuditClicks();
+  registerServiceWorker();
 });
 
 function initGpsButton() {
@@ -79,4 +80,12 @@ function initAuditClicks() {
       keepalive: true,
     }).catch(() => {});
   }, { capture: true });
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+  });
 }

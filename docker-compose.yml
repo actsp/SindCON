@@ -1,3 +1,5 @@
+name: sindcon
+
 services:
   web:
     build: .
@@ -5,25 +7,28 @@ services:
       - "5000:5000"
     environment:
       SECRET_KEY: docker-secret-change-me
-      DATABASE_URL: postgresql+psycopg://appmanu:appmanu@db:5432/appmanu
+      DATABASE_URL: postgresql+psycopg://sindcon:sindcon@db:5432/sindcon
       ADMIN_EMAIL: admin@sindcon.local
       ADMIN_PASSWORD: Admin@12345
       ADMIN_NAME: Administrador
       CONDOMINIUM_NAME: Condominio Principal
       APP_TIMEZONE: America/Sao_Paulo
+      APP_VERSION: 1.0.0
+      GUNICORN_WORKERS: 2
+      GUNICORN_TIMEOUT: 120
     depends_on:
       db:
         condition: service_healthy
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: appmanu
-      POSTGRES_USER: appmanu
-      POSTGRES_PASSWORD: appmanu
+      POSTGRES_DB: sindcon
+      POSTGRES_USER: sindcon
+      POSTGRES_PASSWORD: sindcon
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U appmanu"]
+      test: ["CMD-SHELL","pg_isready -U sindcon"]
       interval: 5s
       timeout: 5s
       retries: 10
