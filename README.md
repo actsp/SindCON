@@ -90,6 +90,7 @@ SindCON/
 |-- Dockerfile
 |-- docker-compose.yml
 |-- render.yaml
+|-- leitor_ocr_variaveis.csv # textos/variaveis reconhecidos pelo Leitor_OCR
 |-- requirements.txt
 |-- VERSION
 `-- CHANGELOG.md
@@ -323,8 +324,315 @@ Consulte `docs/ARQUITETURA.md`, `docs/REQUISITOS.md` e `docs/API.md`.
 - fornecedores com SLA;
 - agenda integrada;
 - IA/visao computacional;
+- Leitor_OCR para boletos, demonstrativos, notas e imagens;
 - automacoes preventivas;
 - painel desktop comercial com menu lateral.
+
+## Leitor_OCR
+
+O modulo `Leitor_OCR` fica disponivel em:
+
+```text
+/leitor-ocr/
+```
+
+Ele aceita PDF e imagens (`png`, `jpg`, `jpeg`, `bmp`, `tif`, `tiff`, `webp`) com limite de 12 MB. A tela tambem permite capturar foto pelo smartphone quando o navegador oferecer acesso a camera. A primeira versao exibe o texto identificado e reconhecido em uma caixa de texto, permitindo validar documentos como boletos de condominio antes de escolher quais campos serao usados pelo sistema.
+
+Fluxo atual:
+
+1. Envie o arquivo pela tela `Leitor_OCR`.
+2. O sistema tenta extrair texto embutido quando o arquivo e PDF.
+3. Se o PDF nao tiver texto embutido, ou se o arquivo for imagem/foto, usa OCR com Tesseract quando disponivel.
+4. Opcionalmente marque `Melhorar texto com OpenAI` para enviar o texto OCR e a imagem preparada para a API OpenAI.
+5. O texto reconhecido aparece em `Texto OCR identificado e reconhecido`.
+6. Quando a melhoria com OpenAI estiver ativa, o texto revisado aparece em `Texto melhorado com OpenAI`.
+7. Termos iniciais como `SALDO FINAL`, `TOTAL A PAGAR`, `VENCIMENTO`, `VALOR DOCUMENTO` e `CNPJ` aparecem destacados quando encontrados.
+8. As variaveis reconhecidas sao configuradas pelo arquivo `leitor_ocr_variaveis.csv`, localizado na raiz do projeto.
+9. Quando `SALDO FINAL` for reconhecido, o sistema cria duas variaveis prontas para cadastro futuro:
+   - `saldo_final_texto`: texto do campo reconhecido, por exemplo `SALDO FINAL`.
+   - `saldo_final_valor`: valor reconhecido, por exemplo `576.934,70`.
+10. Quando os grupos de saldo forem reconhecidos, o sistema cria variaveis de texto e valor para cada grupo configurado no CSV.
+11. Os grupos de saldo reconhecidos tambem sao salvos em `instance/Contas_e_Fundos.db` para consulta posterior.
+
+### Configurar variaveis do Leitor_OCR por CSV
+
+O arquivo de configuracao fica em:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\leitor_ocr_variaveis.csv
+```
+
+Ele usa as colunas:
+
+| Coluna | Uso |
+|---|---|
+| `variavel` | nome interno usado pelo sistema, sem espacos; exemplo: `saldo_final` |
+| `texto_reconhecido` | texto que o OCR deve procurar no documento; exemplo: `SALDO FINAL` |
+| `tipo` | `contains` para procurar em qualquer parte da linha ou `startswith` para procurar no inicio da linha |
+| `min_valores` | quantidade minima de valores monetarios que a linha deve ter |
+| `ativo` | `1` para usar a linha ou `0` para ignorar |
+
+Exemplo:
+
+```csv
+variavel,texto_reconhecido,tipo,min_valores,ativo
+saldo_final,SALDO FINAL,contains,1,1
+ordinario,ORDINARIO,startswith,2,1
+fundo_de_reserva_legal,FUNDO DE RESERVA LEGAL,startswith,2,1
+```
+
+Para atualizar pela tela:
+
+1. Acesse `/leitor-ocr/`.
+2. Na area `CSV de variaveis reconhecidas`, clique em escolher arquivo.
+3. Selecione o novo `leitor_ocr_variaveis.csv`.
+4. Clique em `Atualizar CSV de variaveis`.
+5. Confira a tabela `Variaveis configuradas no CSV` exibida na propria tela.
+
+Depois do upload, os proximos PDFs ou imagens ja usam a nova configuracao sem reiniciar o Flask.
+
+### Base Contas_e_Fundos.db
+
+Quando o `Leitor_OCR` reconhece grupos de saldo, como `ORDINARIO` ou `FUNDO DE RESERVA LEGAL`, ele grava os dados em:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\instance\Contas_e_Fundos.db
+```
+
+A tabela criada automaticamente se chama `contas_e_fundos` e possui estes atributos:
+
+| Atributo | Conteudo |
+|---|---|
+| `id` | identificador automatico |
+| `arquivo_origem` | nome do PDF ou imagem lida pelo OCR |
+| `variavel` | nome interno configurado no CSV |
+| `texto_reconhecido` | texto encontrado no documento |
+| `valor_reconhecido` | valor monetario reconhecido |
+| `linha_origem` | linha completa de onde o valor foi extraido |
+| `criado_em` | data/hora de gravacao |
+
+Os mesmos registros aparecem tambem no modulo:
+
+```text
+/operacoes/tarefas/compra
+```
+
+Na tela `Compras`, procure a tabela `Contas e fundos reconhecidos`, exibida abaixo da tabela principal de compras.
+
+Se o mesmo documento for processado mais de uma vez com os mesmos grupos, valores e linhas de origem, o sistema ignora a repeticao e nao cria registros duplicados.
+
+### Fundo sugerido em Compras
+
+Na tabela principal de `/operacoes/tarefas/compra`, cada item a comprar tambem exibe:
+
+| Coluna | Origem |
+|---|---|
+| `fundo_de_benfeitorias` | fundo encontrado ao comparar o titulo da compra com `fundos_condominiais_itens.json` |
+| `Saldo_Fundo` | saldo mais recente desse fundo em `instance/Contas_e_Fundos.db` |
+
+Exemplo: uma compra com titulo `Smart TV LED 32` e comparada com os itens do JSON. Como `Smart TV` esta cadastrado em `fundo_de_benfeitorias`, a linha de compras mostra `fundo_de_benfeitorias` e o saldo salvo pelo OCR para esse fundo.
+
+Exemplo local de boleto usado para teste:
+
+```text
+tests/07 - boleto_5180279-Jul2026.pdf
+```
+
+API autenticada:
+
+```text
+POST /leitor-ocr/api/analisar
+campo multipart: documento
+opcional: melhorar_openai=1
+```
+
+Resposta da API com `SALDO FINAL` reconhecido:
+
+```json
+{
+  "saldo_final_texto": "SALDO FINAL",
+  "saldo_final_valor": "576.934,70",
+  "saldo_final_linha": "SALDO FINAL 563.263,21 726.682,87 (713.011,38) 576.934,70"
+}
+```
+
+Configuracao inicial de grupos de saldo reconhecidos no boleto de condominio:
+
+| Texto reconhecido | Variavel de valor | Exemplo |
+|---|---|---|
+| ORDINARIO | `ordinario_valor` | `38.793,80` |
+| FUNDO DE RESERVA LEGAL | `fundo_de_reserva_legal_valor` | `427.995,41` |
+| FUNDO DE SALAO DE FESTAS | `fundo_de_salao_de_festas_valor` | `25.146,44` |
+| FUNDO DE BENFEITORIAS | `fundo_de_benfeitorias_valor` | `1.270,15` |
+| FUNDO EXTRA - SEGURANCA | `fundo_extra_seguranca_valor` | `27.736,80` |
+| FUNDO MINI MERCADO | `fundo_mini_mercado_valor` | `28.507,87` |
+| FUNDO DE EVENTOS | `fundo_de_eventos_valor` | `15.500,00` |
+| FUNDO DE MANUTENCAO | `fundo_de_manutencao_valor` | `65.553,48` |
+| FUNDO DE ENXOVAL | `fundo_de_enxoval_valor` | `102,24` |
+| FUNDO IPTU | `fundo_iptu_valor` | `1.328,51` |
+| FUNDO DE INADIMPLENCIA | `fundo_de_inadimplencia_valor` | `30,87` |
+
+Cada item configurado tambem gera a variavel equivalente de texto, por exemplo:
+
+```text
+ordinario_texto=ORDINARIO
+fundo_de_reserva_legal_texto=FUNDO DE RESERVA LEGAL
+```
+
+### Configurar OpenAI API Key no ambiente
+
+Para usar `Melhorar texto com OpenAI`, configure a chave da OpenAI no arquivo `.env`.
+
+1. Abra o PowerShell.
+
+2. Entre na pasta atual do projeto:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+```
+
+3. Copie o arquivo de exemplo se ainda nao existir `.env`:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+4. Grave a chave da OpenAI diretamente no `.env` pelo terminal.
+
+Troque `cole-sua-chave-aqui` pela sua chave real:
+
+```powershell
+$openaiKey = "cole-sua-chave-aqui"
+$envPath = ".env"
+$content = Get-Content $envPath -Raw
+if ($content -match "(?m)^OPENAI_API_KEY=") {
+  $content = $content -replace "(?m)^OPENAI_API_KEY=.*", "OPENAI_API_KEY=$openaiKey"
+} else {
+  $content = $content.TrimEnd() + "`r`nOPENAI_API_KEY=$openaiKey`r`n"
+}
+if ($content -match "(?m)^OPENAI_MODEL=") {
+  $content = $content -replace "(?m)^OPENAI_MODEL=.*", "OPENAI_MODEL=gpt-5.4-mini"
+} else {
+  $content = $content.TrimEnd() + "`r`nOPENAI_MODEL=gpt-5.4-mini`r`n"
+}
+Set-Content -Path $envPath -Value $content -Encoding UTF8
+```
+
+5. Confira se as variaveis foram gravadas, sem exibir a chave completa:
+
+```powershell
+Select-String -Path .env -Pattern "OPENAI_MODEL"
+Select-String -Path .env -Pattern "OPENAI_API_KEY" | ForEach-Object { "OPENAI_API_KEY=***configurada***" }
+```
+
+6. Pare e inicie novamente o Flask para o sistema carregar a nova variavel.
+
+Exemplo para desenvolvimento local:
+
+```powershell
+.venv\Scripts\activate
+python app.py
+```
+
+Se quiser testar a chave apenas na sessao atual do PowerShell, sem editar o `.env`, use:
+
+```powershell
+$env:OPENAI_API_KEY="cole-sua-chave-aqui"
+$env:OPENAI_MODEL="gpt-5.4-mini"
+python app.py
+```
+
+No Render, configure a chave em:
+
+1. Acesse `https://dashboard.render.com`.
+2. Abra o Web Service `sindcon`.
+3. Entre em `Environment`.
+4. Clique em `Add Environment Variable`.
+5. Adicione:
+
+```text
+OPENAI_API_KEY=sua-chave-da-openai
+OPENAI_MODEL=gpt-5.4-mini
+```
+
+6. Salve e faca um novo deploy.
+
+Nunca publique sua `OPENAI_API_KEY` em commits, README, prints ou mensagens. O arquivo `.env` ja fica fora do Git pelo `.gitignore`.
+
+### Configurar Tesseract OCR em portugues
+
+Para o `Leitor_OCR` reconhecer texto em fotos de smartphone, imagens e PDFs digitalizados, instale o Tesseract OCR no Windows com suporte ao idioma portugues.
+
+1. Instale o Tesseract para Windows.
+
+O projeto oficial informa que os instaladores modernos de Windows sao distribuicoes de terceiros. A opcao mais comum e o instalador da UB Mannheim, indicado pela propria documentacao do Tesseract:
+
+```text
+https://github.com/UB-Mannheim/tesseract/wiki
+```
+
+2. Durante a instalacao, marque os idiomas adicionais se o instalador oferecer essa opcao.
+
+O idioma portugues precisa do arquivo:
+
+```text
+por.traineddata
+```
+
+3. Confira se o executavel existe em um destes caminhos:
+
+```text
+C:\Program Files\Tesseract-OCR\tesseract.exe
+C:\Program Files (x86)\Tesseract-OCR\tesseract.exe
+```
+
+4. Configure o caminho no arquivo `.env`:
+
+```text
+TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
+```
+
+5. Se o idioma portugues nao aparecer, configure tambem a pasta `tessdata`.
+
+Normalmente ela fica em:
+
+```text
+C:\Program Files\Tesseract-OCR\tessdata
+```
+
+No `.env`, adicione:
+
+```text
+TESSDATA_PREFIX=C:\Program Files\Tesseract-OCR\tessdata
+```
+
+6. Verifique no PowerShell se o idioma `por` esta instalado:
+
+```powershell
+& "C:\Program Files\Tesseract-OCR\tesseract.exe" --list-langs
+```
+
+A lista deve conter pelo menos:
+
+```text
+eng
+por
+```
+
+7. Teste o OCR em portugues:
+
+```powershell
+& "C:\Program Files\Tesseract-OCR\tesseract.exe" "C:\caminho\para\foto.jpg" stdout -l por+eng
+```
+
+8. Reinicie o Flask depois de alterar o `.env`:
+
+```powershell
+.venv\Scripts\activate
+python app.py
+```
+
+Se o `por` nao aparecer em `--list-langs`, baixe o arquivo `por.traineddata` do repositorio oficial `tessdata` e coloque na pasta `tessdata` do Tesseract. Depois rode `--list-langs` novamente.
 
 ### Executar automacoes
 
@@ -361,155 +669,273 @@ Recursos principais:
 - auditoria de cliques em botoes e links;
 - exportacao CSV de auditoria com usuario, data, hora, acao, modulo, IP e registro afetado.
 
-## Deploy no Render
+## Deploy no Render com GitHub e Blueprint
 
-O projeto esta preparado para deploy no Render com runtime Python nativo e PostgreSQL gerenciado.
+O projeto esta preparado para deploy no Render usando **Blueprint**, **Docker**, **Gunicorn**, **PostgreSQL gerenciado**, **Tesseract OCR em portugues** e **OpenAI API Key por variavel de ambiente**.
 
 Arquivos de apoio:
 
-- `render.yaml`: Blueprint com Web Service, banco PostgreSQL, health check, migrations e criacao do admin.
-- `.python-version`: fixa Python 3.12.7.
+- `render.yaml`: Blueprint do Web Service `sindcon` e banco `sindcon-db`.
+- `Dockerfile`: instala Python, dependencias do projeto, `tesseract-ocr` e `tesseract-ocr-por`.
+- `.dockerignore`: impede envio de `.env`, `.venv`, bancos locais e uploads para a imagem Docker.
 - `wsgi.py`: entrada WSGI de producao.
 - `config.py`: normaliza `DATABASE_URL` do Render para o driver `psycopg`.
 
-### Comandos do Render
+O `render.yaml` atual usa:
 
-Build Command:
-
-```bash
-pip install -r requirements.txt
+```yaml
+runtime: docker
+dockerfilePath: ./Dockerfile
+dockerContext: .
+healthCheckPath: /api/health
 ```
 
-Start Command:
+Importante: se o Web Service `sindcon` existente foi criado no Render como runtime `python`, o Render pode nao permitir trocar esse runtime para `docker` no mesmo servico. Nesse caso, mantenha o banco `sindcon-db`, crie um novo Web Service pelo Blueprint atualizado ou recrie o Web Service `sindcon` usando `runtime: docker`.
 
-```bash
-flask --app wsgi.py db upgrade && flask --app wsgi.py create-admin && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+### 1. Conferir o projeto local
+
+Abra o PowerShell e entre na pasta correta:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
 ```
 
-No plano gratuito do Render, `preDeployCommand` nao e aceito para Web Services. Por isso o Blueprint executa migrations e criacao idempotente do admin no proprio `startCommand`.
+Confira o repositorio remoto do GitHub:
 
-Health Check Path:
+```powershell
+git remote -v
+```
+
+Neste projeto, o remoto esperado e:
 
 ```text
-/api/health
+https://github.com/massaki-actsp/SindCON_ERP.git
 ```
 
-### Variaveis obrigatorias em producao
+Confira a branch atual:
+
+```powershell
+git branch --show-current
+```
+
+Confira os arquivos alterados:
+
+```powershell
+git status
+```
+
+### 2. Testar antes de enviar ao GitHub
+
+Rode os testes:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Teste o build Docker local, se o Docker Desktop estiver instalado:
+
+```powershell
+docker build -t sindcon:local .
+docker run --rm -p 5000:5000 --env-file .env sindcon:local
+```
+
+Depois acesse:
 
 ```text
-SECRET_KEY=gerada pelo Render ou uma chave longa e secreta
-DATABASE_URL=fornecida pelo Render Postgres
-ADMIN_EMAIL=seu-email-de-admin
-ADMIN_PASSWORD=sua-senha-forte
-ADMIN_NAME=Administrador
-CONDOMINIUM_NAME=Condominio Principal
-APP_TIMEZONE=America/Sao_Paulo
-APP_VERSION=1.0.0
-FLASK_ENV=production
-PYTHON_VERSION=3.12.7
+http://localhost:5000/api/health
 ```
 
-### Configuracao inicial no Render
+Para conferir se o Tesseract esta instalado dentro da imagem Docker:
 
-1. Suba o projeto para um repositorio Git, preferencialmente GitHub.
-2. No Render, crie um Blueprint usando o arquivo `render.yaml` do repositorio.
-3. Configure as variaveis marcadas como `sync: false`: `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
-4. Confirme que o Render criou o Web Service `sindcon` e o banco `sindcon-db`.
+```powershell
+docker run --rm sindcon:local tesseract --list-langs
+```
 
-### Upload e deploy via Git
+A resposta deve conter:
 
-O Render publica automaticamente quando recebe um `git push` ou merge na branch configurada no Web Service. Nesta atualizacao, a branch local e:
+```text
+eng
+por
+```
+
+### 3. Atualizar arquivos no GitHub por comandos Git
+
+Na pasta do projeto:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+```
+
+Veja tudo que sera enviado:
+
+```powershell
+git status
+```
+
+Adicione os arquivos alterados:
+
+```powershell
+git add .
+```
+
+Crie o commit:
+
+```powershell
+git commit -m "Atualiza deploy Render Docker OCR OpenAI"
+```
+
+Envie a branch atual para o GitHub:
+
+```powershell
+git push -u origin codex/sindcon-pwa-wsgi-docker
+```
+
+Se voce estiver na branch `main`, use:
+
+```powershell
+git push origin main
+```
+
+Se o Git informar que nao ha nada para commit, rode apenas:
+
+```powershell
+git push
+```
+
+### 4. Publicar no Render pela branch atual
+
+Use esta opcao para testar a branch `codex/sindcon-pwa-wsgi-docker` no Render antes de fazer merge na `main`.
+
+1. Acesse `https://dashboard.render.com`.
+2. Abra o Blueprint ou o Web Service `sindcon`.
+3. Entre em `Settings`.
+4. Procure a area de Git ou Build & Deploy.
+5. No campo `Branch`, informe:
 
 ```text
 codex/sindcon-pwa-wsgi-docker
 ```
 
-Antes de mexer no Render, envie essa branch para o GitHub. No terminal, dentro da pasta do projeto:
+6. Salve.
+7. Abra `Deploys`.
+8. Clique em `Manual Deploy`.
+9. Escolha `Deploy latest commit`.
+
+Se o Render reclamar que nao consegue trocar o runtime de `python` para `docker`, crie um novo Web Service pelo Blueprint atualizado ou recrie o servico `sindcon` usando o mesmo repositorio e o arquivo `render.yaml`.
+
+### 5. Publicar oficialmente pela main
+
+Use esta opcao quando a branch atual ja estiver testada.
+
+1. Abra o repositorio no GitHub:
 
 ```text
-C:\Users\massa\Documents\SindCON_ERP
+https://github.com/massaki-actsp/SindCON_ERP
 ```
 
-rode:
-
-```bash
-git remote -v
-git status
-git add .
-git commit -m "Atualiza SindCON para WSGI Docker PWA"
-git push -u origin codex/sindcon-pwa-wsgi-docker
-```
-
-O comando `git remote -v` mostra para qual repositorio o push sera enviado. Use a URL exibida ali para abrir o repositorio no GitHub.
-
-Se o Git responder que nao ha nada para commit, pule o `git commit` e rode apenas o `git push`.
-
-Depois escolha apenas uma das opcoes abaixo.
-
-#### Opcao A: testar no Render usando esta branch
-
-Use esta opcao se quiser testar esta versao no Render antes de juntar com a branch `main`.
-
-1. Acesse `https://dashboard.render.com`.
-2. No menu do Render, entre no seu workspace.
-3. Clique no Web Service `sindcon`.
-4. No menu lateral do servico, abra `Settings`.
-5. Procure a area de Git, normalmente chamada `Build & Deploy`, `Git` ou `Repository`.
-6. No campo `Branch`, troque `main` por `codex/sindcon-pwa-wsgi-docker`.
-7. Salve a alteracao.
-8. Volte para a pagina `Deploys`.
-9. Clique em `Manual Deploy` e escolha `Deploy latest commit` se o deploy nao iniciar sozinho.
-
-Quando terminar o teste, volte em `Settings` e troque a branch de volta para `main`, se essa for a branch oficial de producao.
-
-#### Opcao B: publicar pela branch main
-
-Use esta opcao se a branch `main` for a producao oficial.
-
-1. Abra no GitHub o repositorio exibido por `git remote -v`.
-2. Confirme que a branch `codex/sindcon-pwa-wsgi-docker` ja foi enviada com `git push -u origin codex/sindcon-pwa-wsgi-docker`.
-3. Se aparecer uma faixa amarela com o botao `Compare & pull request`, clique nele.
-4. Na tela do Pull Request, confira os campos no topo da pagina:
-   - `base`: deve ser `main`.
-   - `compare`: deve ser `codex/sindcon-pwa-wsgi-docker`.
-5. Se `base` nao estiver como `main`, clique no seletor de `base` e escolha `main`.
-6. Se `compare` nao estiver como `codex/sindcon-pwa-wsgi-docker`, clique no seletor de `compare` e escolha essa branch.
-7. Escreva um titulo simples, por exemplo: `Atualiza SindCON para WSGI Docker PWA`.
-8. Clique em `Create pull request`.
-9. Revise a aba `Files changed` para conferir os arquivos alterados.
-10. Se estiver tudo certo, clique em `Merge pull request`.
-11. Confirme em `Confirm merge`.
-12. O Render deve iniciar o deploy automatico da branch `main`.
-
-Se o botao `Compare & pull request` nao aparecer:
-
-1. No repositorio do GitHub, clique na aba `Pull requests`.
-2. Clique em `New pull request`.
-3. Em `base`, selecione `main`.
-4. Em `compare`, selecione `codex/sindcon-pwa-wsgi-docker`.
-5. Confira a lista de arquivos alterados.
+2. Clique em `Pull requests`.
+3. Clique em `New pull request`.
+4. Em `base`, selecione `main`.
+5. Em `compare`, selecione `codex/sindcon-pwa-wsgi-docker`.
 6. Clique em `Create pull request`.
-7. Depois siga os passos de revisao e merge acima.
+7. Revise a aba `Files changed`.
+8. Clique em `Merge pull request`.
+9. Confirme em `Confirm merge`.
 
-### Acompanhar o deploy no Render
+Depois do merge, o Render deve iniciar deploy automatico se o Web Service estiver monitorando a branch `main`.
 
-Depois do push ou merge:
+### 6. Variaveis de ambiente no Render
+
+No Render, abra:
+
+```text
+Dashboard > Web Service sindcon > Environment
+```
+
+Configure ou confira estas variaveis:
+
+| Chave | Valor |
+|---|---|
+| `FLASK_ENV` | `production` |
+| `APP_VERSION` | `1.0.0` |
+| `APP_TIMEZONE` | `America/Sao_Paulo` |
+| `PYTHON_VERSION` | `3.12.7` |
+| `UPLOAD_FOLDER` | `/opt/render/project/src/instance/uploads` |
+| `TESSERACT_CMD` | `/usr/bin/tesseract` |
+| `OPENAI_MODEL` | `gpt-5.4-mini` |
+| `DATABASE_URL` | gerada pelo banco `sindcon-db` no Blueprint |
+| `SECRET_KEY` | gerada pelo Render ou uma chave longa e secreta |
+| `ADMIN_EMAIL` | seu e-mail de administrador |
+| `ADMIN_PASSWORD` | sua senha forte de administrador |
+| `ADMIN_NAME` | `Administrador` |
+| `CONDOMINIUM_NAME` | `Condominio Principal` |
+
+### 7. Inserir sua OpenAI API Key no Render
+
+Nunca coloque sua chave real no GitHub, no `README.md`, no `render.yaml` ou em prints.
 
 1. Acesse `https://dashboard.render.com`.
 2. Clique no Web Service `sindcon`.
-3. Abra `Deploys` no menu lateral.
-4. Clique no deploy mais recente para acompanhar o log de build.
-5. Aguarde o status mudar para `Live`.
-6. Abra a URL publica do servico, exibida no topo da pagina do Web Service.
-7. Teste o health check adicionando `/api/health` ao final da URL.
+3. No menu lateral, clique em `Environment`.
+4. Clique em `Add Environment Variable`.
+5. Em `Key`, digite:
 
-Exemplo:
+```text
+OPENAI_API_KEY
+```
+
+6. Em `Value`, cole sua chave real da OpenAI.
+7. Clique em `Save Changes`.
+8. O Render deve iniciar um novo deploy automaticamente. Se nao iniciar, va em `Deploys`, clique em `Manual Deploy` e escolha `Deploy latest commit`.
+
+Para trocar a chave depois, volte em `Environment`, edite `OPENAI_API_KEY`, salve e rode novo deploy.
+
+### 8. Conferir Tesseract no Render
+
+O Tesseract e o idioma portugues sao instalados pelo `Dockerfile`:
+
+```dockerfile
+apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-por
+```
+
+No Render, depois do deploy:
+
+1. Abra o Web Service `sindcon`.
+2. Entre em `Shell`, se disponivel no seu plano.
+3. Rode:
+
+```bash
+tesseract --list-langs
+```
+
+Confirme que aparece:
+
+```text
+eng
+por
+```
+
+Se o Shell nao estiver disponivel, teste diretamente no sistema fazendo upload de uma imagem ou PDF digitalizado no modulo `/leitor-ocr/`.
+
+### 9. Acompanhar e validar o deploy
+
+Depois do push, PR ou merge:
+
+1. Acesse `https://dashboard.render.com`.
+2. Abra o Web Service `sindcon`.
+3. Clique em `Deploys`.
+4. Abra o deploy mais recente.
+5. Aguarde o status `Live`.
+6. Acesse a URL publica do Render.
+7. Teste:
 
 ```text
 https://seu-servico.onrender.com/api/health
+https://seu-servico.onrender.com/manifest.json
+https://seu-servico.onrender.com/service-worker.js
 ```
 
-A resposta esperada deve conter:
+A resposta esperada de `/api/health`:
 
 ```json
 {
@@ -519,21 +945,21 @@ A resposta esperada deve conter:
 }
 ```
 
-### Atualizar versao antes do deploy
+Depois entre no sistema e teste:
 
-Quando publicar uma nova versao:
-
-```bash
-# edite VERSION e CHANGELOG.md
-git add VERSION CHANGELOG.md
-git commit -m "Bump version"
-git push origin main
+```text
+/leitor-ocr/
+/operacoes/tarefas/compra
 ```
 
-Se a variavel `APP_VERSION` estiver definida no Render, atualize tambem o valor dela no painel para manter o health check alinhado com o arquivo `VERSION`.
+### 10. Observacoes importantes de producao
 
-### Observacao sobre fotos e uploads
+O banco principal do ERP usa PostgreSQL no Render. A base local `instance/Contas_e_Fundos.db` e arquivos em `instance/uploads` ficam no filesystem do servico; para persistencia real entre redeploys, restart ou hibernacao, use disco persistente pago no Render ou migre esses dados para PostgreSQL.
 
-O banco de dados fica persistente no Render Postgres. Ja os arquivos enviados para o filesystem local, como fotos de manutencao, exigem disco persistente pago ou armazenamento externo. Sem isso, arquivos em `instance/uploads` podem ser perdidos em redeploy, restart ou hibernacao do servico gratuito.
+Nao execute em producao:
 
-Nao execute `flask --app app.py seed` em producao, pois esse comando recria o banco e insere dados de demonstracao.
+```bash
+flask --app app.py seed
+```
+
+Esse comando e apenas para dados locais de demonstracao.

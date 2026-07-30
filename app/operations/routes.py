@@ -5,6 +5,8 @@ from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import GenericTask, Incident, Supplier, KnowledgeBase, CalendarEvent, Asset, Location, WorkOrder
 from ..purchase_quotes import quote_purchase_task, quote_purchase_tasks
+from ..leitor_ocr.contas_fundos_db import latest_saldos_fundos, list_contas_fundos
+from .fund_classifier import carregar_fundos_condominiais_itens, classificar_compras_por_fundo
 
 operations_bp = Blueprint("operations", __name__)
 
@@ -72,6 +74,8 @@ def apply_task_form(task):
     task.next_action = request.form.get("next_action")
     if task.module == "compra":
         task.estimated_value = parse_estimated_value()
+        if "selected_fund" in request.form:
+            task.selected_fund = (request.form.get("selected_fund") or "").strip() or None
 
 
 @operations_bp.route("/tarefas/<module>", methods=["GET","POST"])
@@ -95,8 +99,22 @@ def tasks(module):
     stmt = db.select(GenericTask).where(GenericTask.condominium_id==current_user.condominium_id, GenericTask.module==module)
     if q: stmt = stmt.where(GenericTask.title.ilike(f"%{q}%"))
     rows = db.session.scalars(stmt.order_by(GenericTask.created_at.desc())).all()
+    if module == "compra":
+        rows = sorted(rows, key=lambda task: ((task.description or task.title or "").casefold(), task.id))
     purchase_quotes = quote_purchase_tasks(rows) if module == "compra" else {}
-    return render_template("operations/tasks.html", module=module, label=MODULE_LABELS[module], rows=rows, purchase_quotes=purchase_quotes)
+    purchase_funds = classificar_compras_por_fundo(rows) if module == "compra" else {}
+    purchase_fund_options = list(carregar_fundos_condominiais_itens().keys()) if module == "compra" else []
+    contas_fundos = list_contas_fundos() if module == "compra" else []
+    return render_template(
+        "operations/tasks.html",
+        module=module,
+        label=MODULE_LABELS[module],
+        rows=rows,
+        purchase_quotes=purchase_quotes,
+        purchase_funds=purchase_funds,
+        purchase_fund_options=purchase_fund_options,
+        contas_fundos=contas_fundos,
+    )
 
 
 @operations_bp.route("/tarefas/<module>/<int:task_id>/editar", methods=["POST"])
@@ -161,6 +179,38 @@ def update_purchase_estimated_value(task_id):
         return jsonify(payload)
     flash("Valor estimado atualizado. A cotação foi recalculada.", "success")
     return redirect(url_for("operations.tasks", module="compra"))
+
+@operations_bp.route("/tarefas/compra/<int:task_id>/fundo", methods=["POST"])
+@login_required
+def update_purchase_fund(task_id):
+    task = db.session.get(GenericTask, task_id)
+    if not task or task.condominium_id != current_user.condominium_id or task.module != "compra":
+        abort(404)
+
+    selected_fund = (request.form.get("selected_fund") or "").strip()
+    available_funds = carregar_fundos_condominiais_itens()
+
+    if selected_fund and selected_fund not in available_funds:
+        return jsonify({"ok": False, "error": "Fundo informado nao existe."}), 400
+
+    task.selected_fund = selected_fund or None
+    db.session.commit()
+
+    balances = latest_saldos_fundos()
+    saldo_fundo = (
+        balances.get(task.selected_fund, "Saldo nao encontrado")
+        if task.selected_fund
+        else "Saldo nao encontrado"
+    )
+
+    return jsonify(
+        {
+            "ok": True,
+            "selected_fund": task.selected_fund or "",
+            "Saldo_Fundo": saldo_fundo,
+        }
+    )
+
 
 @operations_bp.route("/ocorrencias", methods=["GET","POST"])
 @login_required

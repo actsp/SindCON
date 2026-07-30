@@ -1,0 +1,10 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+instance/*.db
+instance/uploads
+tests
+novo 1.txt

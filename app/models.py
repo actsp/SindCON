@@ -195,6 +195,7 @@ class GenericTask(TimestampMixin, TenantMixin, db.Model):
     due_date = db.Column(db.Date)
     next_action = db.Column(db.String(255))
     estimated_value = db.Column(db.Numeric(12,2))
+    selected_fund = db.Column(db.String(120))
     supplier_id = db.Column(db.Integer, db.ForeignKey("suppliers.id"))
     assigned_to_id = db.Column(db.Integer, db.ForeignKey("users.id"))
     supplier = db.relationship("Supplier")

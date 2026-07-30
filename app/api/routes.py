@@ -213,6 +213,7 @@ class GenericTaskSchema(Schema):
     due_date = fields.Date(allow_none=True)
     next_action = fields.Str(allow_none=True)
     estimated_value = fields.Decimal(as_string=True, allow_none=True)
+    selected_fund = fields.Str(allow_none=True)
     supplier_id = fields.Int(allow_none=True)
     assigned_to_id = fields.Int(allow_none=True)
 

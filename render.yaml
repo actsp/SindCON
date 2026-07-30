@@ -1,10 +1,10 @@
 services:
   - type: web
     name: sindcon
-    runtime: python
+    runtime: docker
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: flask --app wsgi.py db upgrade && flask --app wsgi.py create-admin && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
@@ -17,8 +17,14 @@ services:
         value: 1.0.0
       - key: UPLOAD_FOLDER
         value: /opt/render/project/src/instance/uploads
+      - key: TESSERACT_CMD
+        value: /usr/bin/tesseract
+      - key: OPENAI_MODEL
+        value: gpt-5.4-mini
       - key: SECRET_KEY
         generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD

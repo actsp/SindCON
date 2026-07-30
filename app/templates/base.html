@@ -44,6 +44,7 @@
     <a href="{{ url_for('operations.knowledge') }}"><i class="bi bi-database"></i>Base de Informações</a>
     <a href="{{ url_for('operations.suppliers') }}"><i class="bi bi-people"></i>Fornecedores</a>
     <a href="{{ url_for('operations.agenda') }}"><i class="bi bi-calendar3"></i>Agenda</a>
+    <a href="{{ url_for('leitor_ocr.index') }}"><i class="bi bi-file-earmark-text"></i>Leitor_OCR</a>
     {% if current_user.role in ['superadmin','sindico'] %}
     <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock"></i>Administração</a>
     {% endif %}

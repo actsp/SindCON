@@ -30,6 +30,7 @@ body{background:var(--bg);color:#243041}.app-header{background:linear-gradient(9
 .erp-table{width:100%;border-collapse:collapse}.erp-table th,.erp-table td{padding:12px;border-bottom:1px solid #edf0f4;text-align:left}.erp-table th{background:#f8fafc;color:#64748b;font-weight:600}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.toolbar .form-control,.toolbar .form-select{max-width:320px}
 .purchase-value-form{min-width:150px}.purchase-value-form .form-control{max-width:110px}
+.ocr-textarea{font-family:Consolas,Monaco,"Courier New",monospace;font-size:.9rem;line-height:1.45;white-space:pre;min-height:520px}
 .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.attention-card{border-radius:14px;padding:22px;border:1px solid #dde4ec;background:white}.attention-card strong{font-size:2.2rem;display:block}
 .chart-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.chart-card{min-height:320px}.chart-canvas-wrap{height:210px}.chart-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.86rem}.chart-legend span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .modal-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.modal-form-grid .full{grid-column:1/-1}

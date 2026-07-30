@@ -34,6 +34,7 @@ def create_app(config_object=BaseConfig):
     from .reports.routes import reports_bp
     from .operations.routes import operations_bp
     from .ai.routes import ai_bp
+    from .leitor_ocr.routes import leitor_ocr_bp
     from .admin.routes import admin_bp
     from .api.routes import blp as api_blp
 
@@ -43,6 +44,7 @@ def create_app(config_object=BaseConfig):
     app.register_blueprint(reports_bp, url_prefix="/relatorios")
     app.register_blueprint(operations_bp, url_prefix="/operacoes")
     app.register_blueprint(ai_bp, url_prefix="/ia")
+    app.register_blueprint(leitor_ocr_bp, url_prefix="/leitor-ocr")
     app.register_blueprint(admin_bp)
     openapi.register_blueprint(api_blp)
     csrf.exempt(api_blp)
