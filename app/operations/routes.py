@@ -1,16 +1,41 @@
-from datetime import datetime, date, time
+import calendar
+from datetime import datetime, date, time, timedelta
 from decimal import Decimal, InvalidOperation
 from flask import Blueprint, jsonify, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import GenericTask, Incident, Supplier, KnowledgeBase, CalendarEvent, Asset, Location, WorkOrder
 from ..purchase_quotes import quote_purchase_task, quote_purchase_tasks
-from ..leitor_ocr.contas_fundos_db import latest_saldos_fundos, list_contas_fundos
+from ..leitor_ocr.contas_fundos_db import (
+    apply_purchase_movement,
+    latest_saldos_fundos,
+    list_saldos_fundos_atualizados,
+    parse_valor_brasileiro,
+    revert_purchase_movement,
+    set_manual_fund_balance,
+)
 from .fund_classifier import carregar_fundos_condominiais_itens, classificar_compras_por_fundo
+from .google_calendar_link import gerar_link_google_agenda
 
 operations_bp = Blueprint("operations", __name__)
 
 MODULE_LABELS = {"pendencia":"Pendências","demanda":"Demandas Administrativas","compra":"Compras"}
+MONTH_NAMES_PT = [
+    "",
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
+]
+WEEKDAY_SHORT_PT = ["SEG", "TER", "QUA", "QUI", "SEX", "SAB", "DOM"]
 
 
 def parse_supplier_rating():
@@ -43,6 +68,68 @@ def get_supplier_or_404(supplier_id):
     return supplier
 
 
+def get_knowledge_or_404(knowledge_id):
+    item = db.session.get(KnowledgeBase, knowledge_id)
+    if not item or item.condominium_id != current_user.condominium_id:
+        abort(404)
+    return item
+
+
+def apply_knowledge_form(item):
+    title = (request.form.get("title") or "").strip()
+    if not title:
+        raise ValueError("Informe o titulo da informacao.")
+    item.title = title
+    item.category = (request.form.get("category") or "").strip() or None
+    item.content = (request.form.get("content") or "").strip() or None
+    item.file_path = (request.form.get("file_path") or "").strip() or None
+    item.version = (request.form.get("version") or "").strip() or "1.0"
+    item.active = bool(request.form.get("active"))
+
+
+def agenda_month_date():
+    raw_value = request.args.get("mes") or date.today().strftime("%Y-%m")
+    try:
+        return datetime.strptime(raw_value, "%Y-%m").date().replace(day=1)
+    except ValueError:
+        return date.today().replace(day=1)
+
+
+def calendar_event_google_link(event):
+    end_at = event.end_at or (event.start_at + timedelta(hours=1))
+    return gerar_link_google_agenda(
+        titulo=event.title,
+        data_inicio=event.start_at.strftime("%d/%m/%Y"),
+        hora_inicio=event.start_at.strftime("%H:%M"),
+        data_fim=end_at.strftime("%d/%m/%Y"),
+        hora_fim=end_at.strftime("%H:%M"),
+        detalhes=event.description or "",
+        local=event.location or "",
+        timezone_local="America/Sao_Paulo",
+    )
+
+
+def agenda_month_grid(month_date, rows):
+    calendar.setfirstweekday(calendar.MONDAY)
+    event_dates = {event.start_at.date() for event in rows}
+    today = date.today()
+    weeks = []
+    for week in calendar.monthcalendar(month_date.year, month_date.month):
+        days = []
+        for day_number in week:
+            current = date(month_date.year, month_date.month, day_number) if day_number else None
+            days.append(
+                {
+                    "date": current,
+                    "number": current.day if current else "",
+                    "is_today": current == today if current else False,
+                    "has_events": current in event_dates if current else False,
+                }
+            )
+        weeks.append(days)
+    return weeks
+
+
 def parse_task_due_date():
     return date.fromisoformat(request.form["due_date"]) if request.form.get("due_date") else None
 
@@ -61,6 +148,46 @@ def get_task_or_404(module, task_id):
     if not task or task.condominium_id != current_user.condominium_id or task.module != module:
         abort(404)
     return task
+
+
+def get_purchase_fund_for_balance(task):
+    if task.selected_fund:
+        return task.selected_fund
+
+    classification = classificar_compras_por_fundo([task]).get(task.id, {})
+    fund = str(classification.get("fundo_de_benfeitorias") or "").strip()
+    if not fund or fund == "Fundo nao encontrado":
+        return None
+    return fund
+
+
+def current_user_can_edit_fund_balance():
+    return current_user.role in {"admin", "administrador", "sindico"}
+
+
+def purchase_status_label(status):
+    labels = {
+        "comprado": "Comprado",
+        "em_cotacao": "Em cotação",
+    }
+    return labels.get(status, status)
+
+
+def validate_purchase_fund_balance(task, fund):
+    if not fund or not task.estimated_value:
+        return {"ok": True}
+
+    current_balance = parse_valor_brasileiro(latest_saldos_fundos().get(fund))
+    if current_balance is None:
+        return {"ok": True}
+
+    post_purchase_balance = current_balance - Decimal(task.estimated_value or 0)
+    if post_purchase_balance <= 0:
+        return {
+            "ok": False,
+            "error": "ATENÇÃO! Não é possível efetivar a compra deste item pois o saldo resultante será negativo.",
+        }
+    return {"ok": True}
 
 
 def apply_task_form(task):
@@ -104,7 +231,7 @@ def tasks(module):
     purchase_quotes = quote_purchase_tasks(rows) if module == "compra" else {}
     purchase_funds = classificar_compras_por_fundo(rows) if module == "compra" else {}
     purchase_fund_options = list(carregar_fundos_condominiais_itens().keys()) if module == "compra" else []
-    contas_fundos = list_contas_fundos() if module == "compra" else []
+    contas_fundos = list_saldos_fundos_atualizados() if module == "compra" else []
     return render_template(
         "operations/tasks.html",
         module=module,
@@ -212,6 +339,74 @@ def update_purchase_fund(task_id):
     )
 
 
+@operations_bp.route("/tarefas/compra/fundos/<path:variavel>/saldo", methods=["POST"])
+@login_required
+def update_fund_balance(variavel):
+    if not current_user_can_edit_fund_balance():
+        abort(403)
+
+    result = set_manual_fund_balance(
+        variavel,
+        request.form.get("valor_reconhecido"),
+        current_user.email,
+    )
+    if not result["updated"]:
+        flash("Informe um saldo valido para atualizar o fundo.", "danger")
+    else:
+        flash("Saldo do fundo atualizado em Contas_e_Fundos.db.", "success")
+    return redirect(url_for("operations.tasks", module="compra"))
+
+
+@operations_bp.route("/tarefas/compra/<int:task_id>/comprado", methods=["POST"])
+@login_required
+def mark_purchase_bought(task_id):
+    task = db.session.get(GenericTask, task_id)
+    if not task or task.condominium_id != current_user.condominium_id or task.module != "compra":
+        abort(404)
+
+    checked = request.form.get("checked") == "1"
+    balance_result = {"applied": False}
+    if checked:
+        if task.status != "comprado":
+            fund = get_purchase_fund_for_balance(task)
+            balance_validation = validate_purchase_fund_balance(task, fund)
+            if not balance_validation["ok"]:
+                task.status = "em_cotacao"
+                task.previous_status = None
+                db.session.commit()
+                return jsonify(
+                    {
+                        "ok": False,
+                        "error": balance_validation["error"],
+                        "status": task.status,
+                        "status_label": purchase_status_label(task.status),
+                        "checked": False,
+                    }
+                ), 400
+            task.previous_status = task.status or "solicitado"
+            task.status = "comprado"
+            if fund and task.estimated_value:
+                balance_result = apply_purchase_movement(task.id, fund, task.estimated_value)
+    else:
+        if task.status == "comprado":
+            task.status = task.previous_status or "solicitado"
+            task.previous_status = None
+            balance_result = revert_purchase_movement(task.id)
+
+    db.session.commit()
+
+    status_label = purchase_status_label(task.status)
+    return jsonify(
+        {
+            "ok": True,
+            "status": task.status,
+            "status_label": status_label,
+            "checked": task.status == "comprado",
+            "balance": balance_result,
+        }
+    )
+
+
 @operations_bp.route("/ocorrencias", methods=["GET","POST"])
 @login_required
 def incidents():
@@ -294,20 +489,131 @@ def assets():
 @operations_bp.route("/base-informacoes")
 @login_required
 def knowledge():
-    rows = db.session.scalars(db.select(KnowledgeBase).where(KnowledgeBase.condominium_id==current_user.condominium_id)).all()
-    return render_template("operations/simple_table.html", title="Base de Informações", columns=["Título","Categoria","Versão","Atualizado"],
-                           rows=[[x.title,x.category or "-",x.version,x.updated_at.strftime("%d/%m/%Y")] for x in rows])
+    q = (request.args.get("q") or "").strip()
+    category = (request.args.get("category") or "").strip()
+    status = (request.args.get("status") or "").strip()
+    stmt = db.select(KnowledgeBase).where(KnowledgeBase.condominium_id == current_user.condominium_id)
+    if q:
+        search = f"%{q}%"
+        stmt = stmt.where(
+            db.or_(
+                KnowledgeBase.title.ilike(search),
+                KnowledgeBase.category.ilike(search),
+                KnowledgeBase.content.ilike(search),
+            )
+        )
+    if category:
+        stmt = stmt.where(KnowledgeBase.category == category)
+    if status == "ativos":
+        stmt = stmt.where(KnowledgeBase.active.is_(True))
+    elif status == "inativos":
+        stmt = stmt.where(KnowledgeBase.active.is_(False))
+    rows = db.session.scalars(stmt.order_by(KnowledgeBase.updated_at.desc(), KnowledgeBase.title)).all()
+    all_items = db.session.scalars(
+        db.select(KnowledgeBase)
+        .where(KnowledgeBase.condominium_id == current_user.condominium_id)
+        .order_by(KnowledgeBase.category, KnowledgeBase.title)
+    ).all()
+    categories = sorted({item.category for item in all_items if item.category})
+    return render_template(
+        "operations/knowledge.html",
+        rows=rows,
+        categories=categories,
+        selected_category=category,
+        selected_status=status,
+        q=q,
+        total_items=len(all_items),
+        active_items=sum(1 for item in all_items if item.active),
+    )
+
+
+@operations_bp.post("/base-informacoes")
+@login_required
+def create_knowledge():
+    item = KnowledgeBase(condominium_id=current_user.condominium_id)
+    try:
+        apply_knowledge_form(item)
+    except ValueError as exc:
+        flash(str(exc), "danger")
+        return redirect(url_for("operations.knowledge"))
+    db.session.add(item)
+    db.session.commit()
+    flash("Informacao cadastrada na Base de Informacoes.", "success")
+    return redirect(url_for("operations.knowledge"))
+
+
+@operations_bp.post("/base-informacoes/<int:knowledge_id>/editar")
+@login_required
+def edit_knowledge(knowledge_id):
+    item = get_knowledge_or_404(knowledge_id)
+    try:
+        apply_knowledge_form(item)
+    except ValueError as exc:
+        flash(str(exc), "danger")
+        return redirect(url_for("operations.knowledge"))
+    db.session.commit()
+    flash("Informacao atualizada.", "success")
+    return redirect(url_for("operations.knowledge"))
+
+
+@operations_bp.post("/base-informacoes/<int:knowledge_id>/status")
+@login_required
+def toggle_knowledge_status(knowledge_id):
+    item = get_knowledge_or_404(knowledge_id)
+    item.active = not item.active
+    db.session.commit()
+    flash("Status da informacao atualizado.", "success")
+    return redirect(url_for("operations.knowledge"))
+
+
+@operations_bp.post("/base-informacoes/<int:knowledge_id>/excluir")
+@login_required
+def delete_knowledge(knowledge_id):
+    item = get_knowledge_or_404(knowledge_id)
+    db.session.delete(item)
+    db.session.commit()
+    flash("Informacao excluida da Base de Informacoes.", "success")
+    return redirect(url_for("operations.knowledge"))
 
 @operations_bp.route("/agenda", methods=["GET","POST"])
 @login_required
 def agenda():
     if request.method=="POST":
+        start_at = datetime.fromisoformat(request.form["start_at"])
         ev=CalendarEvent(condominium_id=current_user.condominium_id,title=request.form["title"],
-            event_type=request.form.get("event_type","geral"),
-            start_at=datetime.fromisoformat(request.form["start_at"]),
+            event_type=request.form.get("event_type","geral") or "geral",
+            start_at=start_at,
             end_at=datetime.fromisoformat(request.form["end_at"]) if request.form.get("end_at") else None,
             location=request.form.get("location"),description=request.form.get("description"))
         db.session.add(ev);db.session.commit();flash("Evento agendado.","success")
-        return redirect(url_for("operations.agenda"))
-    rows=db.session.scalars(db.select(CalendarEvent).where(CalendarEvent.condominium_id==current_user.condominium_id).order_by(CalendarEvent.start_at)).all()
-    return render_template("operations/agenda.html", rows=rows)
+        return redirect(url_for("operations.agenda", mes=start_at.strftime("%Y-%m")))
+    month_date = agenda_month_date()
+    month_start = datetime.combine(month_date, time.min)
+    next_month = (month_date.replace(day=28) + timedelta(days=4)).replace(day=1)
+    month_end = datetime.combine(next_month, time.min)
+    rows=db.session.scalars(
+        db.select(CalendarEvent)
+        .where(
+            CalendarEvent.condominium_id==current_user.condominium_id,
+            CalendarEvent.start_at >= month_start,
+            CalendarEvent.start_at < month_end,
+        )
+        .order_by(CalendarEvent.start_at)
+    ).all()
+    google_links = {event.id: calendar_event_google_link(event) for event in rows}
+    events_by_date = {}
+    for event in rows:
+        events_by_date.setdefault(event.start_at.date(), []).append(event)
+    return render_template(
+        "operations/agenda.html",
+        rows=rows,
+        google_links=google_links,
+        events_by_date=events_by_date,
+        month_date=month_date,
+        month_name=MONTH_NAMES_PT[month_date.month],
+        weekday_labels=WEEKDAY_SHORT_PT,
+        month_grid=agenda_month_grid(month_date, rows),
+        previous_month=(month_date - timedelta(days=1)).replace(day=1),
+        next_month=next_month,
+        today=date.today(),
+    )

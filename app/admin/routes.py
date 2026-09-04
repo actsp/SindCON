@@ -15,6 +15,9 @@ from ..models import (
     AutomationEvent,
     AutomationRule,
     CalendarEvent,
+    Condominium,
+    FacialAccessLog,
+    FacialGuest,
     GenericTask,
     Incident,
     KnowledgeBase,
@@ -23,9 +26,12 @@ from ..models import (
     MaintenanceMovement,
     PreventivePlan,
     Supplier,
+    ThirdPartyCheckIn,
+    ThirdPartyWorker,
     Unit,
     User,
     WebhookSubscription,
+    WasteRecord,
     WorkOrder,
     WorkOrderComment,
     WorkOrderHistory,
@@ -45,6 +51,16 @@ def tenant_filter(model):
     if current_user.role == "superadmin":
         return db.select(model)
     return db.select(model).where(model.condominium_id == current_user.condominium_id)
+
+
+def apply_condominium_form(condominium):
+    name = (request.form.get("name") or "").strip()
+    if not name:
+        raise ValueError("Informe o nome do condominio.")
+    condominium.name = name
+    condominium.cnpj = (request.form.get("cnpj") or "").strip() or None
+    condominium.address = (request.form.get("address") or "").strip() or None
+    condominium.active = bool(request.form.get("active"))
 
 
 def reset_current_condominium_data():
@@ -70,6 +86,11 @@ def reset_current_condominium_data():
             Attachment,
             ApiToken,
             WebhookSubscription,
+            WasteRecord,
+            FacialAccessLog,
+            FacialGuest,
+            ThirdPartyCheckIn,
+            ThirdPartyWorker,
         ):
             db.session.execute(delete(model).where(model.condominium_id == condominium_id))
 
@@ -125,6 +146,39 @@ def reset_data():
 def users():
     rows = db.session.scalars(tenant_filter(User).order_by(User.name)).all()
     return render_template("admin/users.html", rows=rows)
+
+
+@admin_bp.route("/condominios", methods=["GET", "POST"])
+def condominiums():
+    if request.method == "POST":
+        condominium = Condominium()
+        try:
+            apply_condominium_form(condominium)
+        except ValueError as exc:
+            flash(str(exc), "danger")
+            return redirect(url_for("admin.condominiums"))
+        db.session.add(condominium)
+        db.session.commit()
+        flash("Condominio cadastrado.", "success")
+        return redirect(url_for("admin.condominiums"))
+
+    rows = db.session.scalars(db.select(Condominium).order_by(Condominium.name)).all()
+    return render_template("admin/condominiums.html", rows=rows)
+
+
+@admin_bp.post("/condominios/<int:condominium_id>/editar")
+def edit_condominium(condominium_id):
+    condominium = db.session.get(Condominium, condominium_id)
+    if not condominium:
+        abort(404)
+    try:
+        apply_condominium_form(condominium)
+    except ValueError as exc:
+        flash(str(exc), "danger")
+        return redirect(url_for("admin.condominiums"))
+    db.session.commit()
+    flash("Condominio atualizado.", "success")
+    return redirect(url_for("admin.condominiums"))
 
 
 @admin_bp.route("/usuarios/novo", methods=["GET", "POST"])

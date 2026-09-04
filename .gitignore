@@ -7,3 +7,7 @@ instance/
 .coverage
 htmlcov/
 *.db
+node_modules/
+GuestCheckIn_SindCON/node_modules/
+GuestCheckIn_SindCON/client/node_modules/
+GuestCheckIn_SindCON/server/node_modules/

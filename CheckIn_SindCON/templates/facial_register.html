@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro Facial &middot; CheckIn_SindCON</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='facial_register.css') }}">
+</head>
+<body>
+  <main class="register-shell">
+    <section class="register-card">
+      <div class="brand">
+        <span class="brand-mark">SC</span>
+        <div>
+          <h1>Cadastro Facial</h1>
+          <p>Confira seus dados, capture a foto e salve o cadastro facial.</p>
+        </div>
+      </div>
+
+      <form id="facial-register-form" data-register-url="{{ url_for('facial_register') }}">
+        {% if prestador_id %}
+        <label>ID do Prestador
+          <input name="prestador_id" value="{{ prestador_id }}" readonly>
+        </label>
+        {% endif %}
+        <label>Nome
+          <input name="nome" value="{{ nome }}" required minlength="3" autocomplete="name">
+        </label>
+        <label>e-mail
+          <input name="email" type="email" value="{{ email }}" required autocomplete="email">
+        </label>
+        <label>CPF
+          <input name="cpf" value="{{ cpf }}" required inputmode="numeric" autocomplete="off">
+        </label>
+
+        <div class="photo-box">
+          <video id="register-video" playsinline muted></video>
+          <img id="register-preview" alt="Foto capturada" hidden>
+          <canvas id="register-canvas" hidden></canvas>
+        </div>
+
+        <div class="actions">
+          <button id="register-start-camera" type="button">Ativar camera</button>
+          <button id="register-capture-photo" type="button" class="secondary" disabled>Capturar foto</button>
+          <button id="register-upload-button" type="button" class="secondary">Tirar/Enviar foto</button>
+          <input id="register-photo-file" type="file" accept="image/*" capture="user" hidden>
+        </div>
+
+        <label class="consent-check">
+          <input name="consent_accepted" type="checkbox" value="1" required>
+          <span>Li e aceito o termo LGPD para cadastro facial.</span>
+        </label>
+        <a class="policy-link" href="{{ url_for('facial_consent_pdf') }}" target="_blank" rel="noopener">Abrir termo LGPD em PDF</a>
+
+        <div class="progress" id="register-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="register-progress-bar"></div>
+        </div>
+        <div id="register-progress-label" class="progress-label">0% - aguardando foto.</div>
+
+        <button id="register-submit" class="submit" type="submit">Salvar foto facial</button>
+        <p id="register-status" class="status">Dados preenchidos. Falta capturar ou enviar a foto.</p>
+      </form>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='facial_register.js') }}"></script>
+</body>
+</html>

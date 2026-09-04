@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CheckIn_SindCON</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <main class="checkin-shell">
+    <section class="checkin-panel">
+      <div class="brand">
+        <span class="brand-mark">SC</span>
+        <div>
+          <h1>CheckIn_SindCON</h1>
+          <p>Entrada e sa&iacute;da de prestadores cadastrados em Terceiros.</p>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      {% if database_error %}
+      <div class="alert alert-danger">
+        <strong>Banco de dados indispon&iacute;vel.</strong>
+        <span>{{ database_error }}</span>
+        <small>Caminho configurado: {{ database_path }}</small>
+      </div>
+      {% endif %}
+
+      <form class="lookup-form" method="get" {% if database_error %}aria-disabled="true"{% endif %}>
+        <label>e-mail
+          <input id="email" type="email" name="email" value="{{ email }}" required autocomplete="email" {% if database_error %}disabled{% endif %}>
+        </label>
+        <label>CPF
+          <input id="cpf" name="cpf" value="{{ cpf }}" required inputmode="numeric" autocomplete="off" {% if database_error %}disabled{% endif %}>
+        </label>
+        <button type="submit" {% if database_error %}disabled{% endif %}>Consultar</button>
+      </form>
+
+      <section class="qr-card" data-qr-scan-status="{{ qr_scan_status }}" {% if database_error %}aria-disabled="true"{% endif %}>
+        <div class="qr-card-header">
+          <div>
+            <h2>Leitura por QR Code</h2>
+            <p>Importe a imagem do QR Code ou tire uma foto para consultar o prestador.</p>
+          </div>
+        </div>
+        <div class="qr-actions">
+          <label class="qr-file-button">Importar QR Code
+            <input id="qr-file" type="file" accept="image/*" {% if database_error %}disabled{% endif %}>
+          </label>
+          <form class="qr-upload-form" method="post" action="{{ url_for('scan_qrcode') }}" enctype="multipart/form-data">
+            <label class="qr-file-button">Tirar foto do QR Code
+              <input id="qr-photo" name="qrcode_image" type="file" accept="image/*" capture="environment" onchange="this.form.submit()" {% if database_error %}disabled{% endif %}>
+            </label>
+          </form>
+        </div>
+        <div class="qr-progress" id="qr-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="qr-progress-bar" id="qr-progress-bar"></div>
+        </div>
+        <div class="qr-progress-label" id="qr-progress-label">0% - aguardando leitura.</div>
+        <div id="qr-reader" class="qr-reader" hidden></div>
+        <div id="qr-status" class="qr-status">Aguardando QR Code.</div>
+      </section>
+
+      <section class="facial-card" {% if database_error %}aria-disabled="true"{% endif %}>
+        <div class="qr-card-header">
+          <div>
+            <h2>Leitura por reconhecimento facial</h2>
+            <p>Use a foto cadastrada pelo fluxo facial de convidados/prestadores para liberar e registrar o Check-In.</p>
+          </div>
+        </div>
+        <div class="facial-stage">
+          <video id="facial-video" playsinline muted></video>
+          <canvas id="facial-canvas" hidden></canvas>
+        </div>
+        <div class="qr-actions">
+          <button id="facial-start" type="button" {% if database_error %}disabled{% endif %}>Iniciar c&acirc;mera facial</button>
+          <button id="facial-capture" type="button" disabled {% if database_error %}disabled{% endif %}>Reconhecer rosto</button>
+          <button id="facial-file-button" type="button" class="secondary-button" {% if database_error %}disabled{% endif %}>Tirar/Enviar foto facial</button>
+          <button id="facial-refresh" type="button" class="secondary-button" {% if database_error %}disabled{% endif %}>Atualizar base facial</button>
+          <input id="facial-photo" type="file" accept="image/*" capture="user" hidden {% if database_error %}disabled{% endif %}>
+        </div>
+        <div class="qr-progress" id="facial-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="qr-progress-bar" id="facial-progress-bar"></div>
+        </div>
+        <div class="qr-progress-label" id="facial-progress-label">0% - aguardando leitura facial.</div>
+        <div id="facial-status" class="qr-status">Aguardando leitura facial.</div>
+      </section>
+
+      {% if not_found %}
+      <div class="empty-state">Prestador n&atilde;o encontrado para o e-mail e CPF informados.</div>
+      {% endif %}
+
+      {% if worker %}
+      <section class="worker-card">
+        <dl>
+          <div><dt>Nome do Prestador</dt><dd>{{ worker.provider_name }}</dd></div>
+          <div><dt>Hora de Entrada</dt><dd>{{ worker.entry_time or '-' }}</dd></div>
+          <div><dt>Hora de Sa&iacute;da</dt><dd>{{ worker.exit_time or '-' }}</dd></div>
+        </dl>
+
+        {% if open_checkin %}
+        <div class="current-status">
+          <span>Check-In aberto</span>
+          <strong>{{ open_checkin.check_in }}</strong>
+        </div>
+        <form method="post" action="{{ url_for('check_out') }}">
+          <input type="hidden" name="email" value="{{ worker.email }}">
+          <input type="hidden" name="cpf" value="{{ worker.cpf }}">
+          <button class="checkout-button" type="submit">Check-Out</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('check_in') }}">
+          <input type="hidden" name="email" value="{{ worker.email }}">
+          <input type="hidden" name="cpf" value="{{ worker.cpf }}">
+          <button class="checkin-button" type="submit">Check-In</button>
+        </form>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      {% if completed_today %}
+      <section class="history-card">
+        <h2>Registros de hoje</h2>
+        <table>
+          <thead><tr><th>Check_In</th><th>Check_Out</th></tr></thead>
+          <tbody>
+            {% for item in completed_today %}
+            <tr><td>{{ item.check_in }}</td><td>{{ item.check_out }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endif %}
+    </section>
+  </main>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="{{ url_for('static', filename='qrcode_scanner.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='facial_checkin.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Base de Informa&ccedil;&otilde;es &middot; SindCON{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="page-title mb-1">Base de Informa&ccedil;&otilde;es</h1>
+    <p class="text-muted mb-0">Procedimentos, manuais, links e orienta&ccedil;&otilde;es operacionais do condom&iacute;nio.</p>
+  </div>
+  <a class="btn btn-outline-primary" href="{{ url_for('documents.index') }}">
+    <i class="bi bi-folder2-open"></i> Abrir Documentos
+  </a>
+</div>
+
+<section class="knowledge-hero mb-4">
+  <div>
+    <p class="knowledge-eyebrow">Mem&oacute;ria operacional</p>
+    <h2>Transforme informa&ccedil;&otilde;es soltas em procedimentos rastre&aacute;veis</h2>
+    <p>Cadastre manuais, rotinas, contatos, links e instru&ccedil;&otilde;es usadas no dia a dia da administra&ccedil;&atilde;o.</p>
+  </div>
+  <div class="knowledge-stats">
+    <div><i class="bi bi-journal-text"></i><strong>{{ total_items }}</strong><span>Registros</span></div>
+    <div><i class="bi bi-check-circle"></i><strong>{{ active_items }}</strong><span>Ativos</span></div>
+    <div><i class="bi bi-tags"></i><strong>{{ categories|length }}</strong><span>Categorias</span></div>
+  </div>
+</section>
+
+<section class="data-card p-3 mb-4">
+  <h2 class="h5">Novo item da base</h2>
+  <form method="post" action="{{ url_for('operations.create_knowledge') }}" class="row g-3 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-lg-3">
+      <label class="form-label fw-semibold" for="title">T&iacute;tulo</label>
+      <input class="form-control" id="title" name="title" required placeholder="Ex.: Procedimento de emerg&ecirc;ncia">
+    </div>
+    <div class="col-lg-2">
+      <label class="form-label fw-semibold" for="category">Categoria</label>
+      <input class="form-control" id="category" name="category" list="knowledgeCategories" placeholder="Manual, Seguran&ccedil;a...">
+    </div>
+    <div class="col-lg-1">
+      <label class="form-label fw-semibold" for="version">Vers&atilde;o</label>
+      <input class="form-control" id="version" name="version" value="1.0">
+    </div>
+    <div class="col-lg-3">
+      <label class="form-label fw-semibold" for="file_path">Link ou caminho</label>
+      <input class="form-control" id="file_path" name="file_path" placeholder="https://... ou C:\...">
+    </div>
+    <div class="col-lg-2">
+      <label class="form-label fw-semibold d-block">Status</label>
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="active" name="active" checked>
+        <label class="form-check-label" for="active">Ativo</label>
+      </div>
+    </div>
+    <div class="col-lg-1">
+      <button class="btn btn-primary w-100" title="Adicionar"><i class="bi bi-plus"></i></button>
+    </div>
+    <div class="col-12">
+      <label class="form-label fw-semibold" for="content">Conte&uacute;do / orienta&ccedil;&atilde;o</label>
+      <textarea class="form-control" id="content" name="content" rows="3" placeholder="Descreva o procedimento, respons&aacute;veis, passos, alertas e observa&ccedil;&otilde;es."></textarea>
+    </div>
+  </form>
+  <datalist id="knowledgeCategories">
+    {% for category in categories %}
+    <option value="{{ category }}">
+    {% endfor %}
+  </datalist>
+</section>
+
+<section class="data-card p-3 mb-4">
+  <form method="get" class="row g-3 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label fw-semibold" for="q">Buscar</label>
+      <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Pesquisar por t&iacute;tulo, categoria ou conte&uacute;do">
+    </div>
+    <div class="col-lg-3">
+      <label class="form-label fw-semibold" for="category_filter">Categoria</label>
+      <select class="form-select" id="category_filter" name="category">
+        <option value="">Todas</option>
+        {% for category in categories %}
+        <option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2">
+      <label class="form-label fw-semibold" for="status">Status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">Todos</option>
+        <option value="ativos" {% if selected_status == 'ativos' %}selected{% endif %}>Ativos</option>
+        <option value="inativos" {% if selected_status == 'inativos' %}selected{% endif %}>Inativos</option>
+      </select>
+    </div>
+    <div class="col-lg-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill"><i class="bi bi-search"></i></button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('operations.knowledge') }}" title="Limpar filtros"><i class="bi bi-x-lg"></i></a>
+    </div>
+  </form>
+</section>
+
+<section class="data-card">
+  <div class="table-responsive">
+    <table class="erp-table align-middle knowledge-table">
+      <thead>
+        <tr>
+          <th>T&iacute;tulo</th>
+          <th>Categoria</th>
+          <th>Vers&atilde;o</th>
+          <th>Conte&uacute;do</th>
+          <th>Link/Caminho</th>
+          <th>Status</th>
+          <th>Atualizado</th>
+          <th>A&ccedil;&otilde;es</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in rows %}
+        <tr>
+          <form method="post" action="{{ url_for('operations.edit_knowledge', knowledge_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <td><input class="form-control form-control-sm" name="title" value="{{ item.title }}" required></td>
+            <td><input class="form-control form-control-sm" name="category" value="{{ item.category or '' }}" list="knowledgeCategories"></td>
+            <td><input class="form-control form-control-sm" name="version" value="{{ item.version or '1.0' }}"></td>
+            <td><textarea class="form-control form-control-sm" name="content" rows="3">{{ item.content or '' }}</textarea></td>
+            <td>
+              <input class="form-control form-control-sm mb-2" name="file_path" value="{{ item.file_path or '' }}">
+              {% if item.file_path %}
+              <a class="btn btn-sm btn-outline-secondary" href="{{ item.file_path }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir</a>
+              {% endif %}
+            </td>
+            <td>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="active" id="active_{{ item.id }}" {% if item.active %}checked{% endif %}>
+                <label class="form-check-label" for="active_{{ item.id }}">{{ 'Ativo' if item.active else 'Inativo' }}</label>
+              </div>
+            </td>
+            <td>{{ item.updated_at.strftime('%d/%m/%Y') }}</td>
+            <td>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-outline-primary" title="Salvar"><i class="bi bi-check2"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" title="Ativar/Inativar" formmethod="post" formaction="{{ url_for('operations.toggle_knowledge_status', knowledge_id=item.id) }}" formnovalidate>
+                  <i class="bi bi-power"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" title="Excluir" formmethod="post" formaction="{{ url_for('operations.delete_knowledge', knowledge_id=item.id) }}" formnovalidate onclick="return confirm('Excluir este item da Base de Informações?');">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </form>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center p-5 text-muted">Nenhum item encontrado na Base de Informa&ccedil;&otilde;es.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

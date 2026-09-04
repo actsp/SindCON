@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Documentos · SindCON{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="page-title mb-1">Documentos</h1>
+    <p class="text-muted mb-0">Organizador de documentos do sindico com ID, localizacao, descricao e TAGs rastreaveis.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('documents.tags') }}"><i class="bi bi-tags"></i> TAGs</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('documents.scan') }}"><i class="bi bi-folder-symlink"></i> Indexar pasta</a>
+    <a class="btn btn-primary" href="{{ url_for('documents.upload') }}"><i class="bi bi-upload"></i> Digitalizar/Enviar</a>
+  </div>
+</div>
+
+<div class="kpi-grid mb-4">
+  <div class="attention-card"><span class="text-muted">Documentos</span><strong>{{ rows|length }}</strong></div>
+  <div class="attention-card"><span class="text-muted">TAGs</span><strong>{{ tag_index|length }}</strong></div>
+  <div class="attention-card"><span class="text-muted">Filtro ativo</span><strong>{{ tag or query or document_type or '-' }}</strong></div>
+  <div class="attention-card"><span class="text-muted">Rastreio</span><strong>ID</strong></div>
+</div>
+
+<form class="toolbar">
+  <input name="q" class="form-control" value="{{ query }}" placeholder="Buscar por titulo, ID, descricao, localizacao ou TAG">
+  <select name="tipo" class="form-select">
+    <option value="">Todos os tipos</option>
+    <option value="pdf" {% if document_type == 'pdf' %}selected{% endif %}>PDF</option>
+    <option value="imagem" {% if document_type == 'imagem' %}selected{% endif %}>Imagem</option>
+    <option value="documento" {% if document_type == 'documento' %}selected{% endif %}>Documento</option>
+  </select>
+  <input name="tag" class="form-control" value="{{ tag }}" placeholder="TAG">
+  <button class="btn btn-outline-secondary">Buscar</button>
+</form>
+
+<div class="data-card">
+  <table class="erp-table documents-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Documento</th>
+        <th>Tipo</th>
+        <th>Localizacao</th>
+        <th>TAGs</th>
+        <th>Tamanho</th>
+        <th>Acoes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for document in rows %}
+      <tr>
+        <td><code>{{ document.traceability_id }}</code></td>
+        <td>
+          <strong>{{ document.display_name }}</strong>
+          <br><small class="text-muted">{{ document.filename }}</small>
+          {% if document.description %}<br><small>{{ document.description }}</small>{% endif %}
+        </td>
+        <td>{{ document.document_type }}</td>
+        <td>{{ document.storage_location or '-' }}</td>
+        <td>
+          {% for raw_tag in (document.tags or '').replace(';', ',').split(',') if raw_tag.strip() %}
+          <a class="badge text-bg-light text-decoration-none" href="{{ url_for('documents.index', tag=raw_tag.strip()) }}">{{ raw_tag.strip() }}</a>
+          {% else %}
+          <span class="text-muted">-</span>
+          {% endfor %}
+        </td>
+        <td>{{ document.size_label }}</td>
+        <td>
+          <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('documents.detail', document_id=document.id) }}" title="Detalhes"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('documents.download_file', document_id=document.id) }}" title="Baixar"><i class="bi bi-download"></i></a>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center p-5 text-muted">Nenhum documento indexado.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

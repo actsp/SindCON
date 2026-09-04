@@ -1,0 +1,38 @@
+REVISÕES IMPORTANTES:
+
+A lógica do painel de acompanhamento no módulo Terceiros, agora considera Hora Entrada, Hora Saída e a tolerância de 5 minutos por registro conforme a regra citada.
+A saber: "sabendo que o Artigo 58, § 1º, da CLT, permite uma tolerância de até 5 minutos em cada registro de ponto (como entrada ou volta do almoço), com um limite máximo de 10 minutos no total por dia. Variações dentro desse período não geram descontos no salário nem contam como horas extras."
+
+Ficou assim:
+O painel continua filtrando apenas prestadores escalados para o dia da semana atual/selecionado.
+Prestadores que ainda não fizeram Check-In:só aparecem após passar de Hora Entrada + 5 minutos;
+antes disso, não são marcados como ausência/falta.
+
+Prestadores trabalhando hoje - Check-In aberto:aparecem quando têm Check-In no dia e ainda não têm Check-Out;
+se passar de Hora Saída + 5 minutos, o cartão passa a mostrar Saída pendente.
+
+Prestadores que já fizeram Check-Out:aparecem quando há Check-In e Check-Out registrados no dia.
+
+Prestador em Férias=True continua aparecendo como Em Férias quando estiver escalado, sem Check-In e já vencida a tolerância da entrada.
+Também adicionei na tela:
+tolerância CLT usada: 5 minutos;
+horário de referência;
+dia da semana filtrado.
+
+Arquivos alterados:
+[app/third_parties/routes.py](C:/Users/massa/Documents/SindCON_ERP/app/third_parties/routes.py)
+[app/templates/third_parties/index.html](C:/Users/massa/Documents/SindCON_ERP/app/templates/third_parties/index.html)
+[app/static/css/app.css](C:/Users/massa/Documents/SindCON_ERP/app/static/css/app.css)
+[tests/test_third_parties.py](C:/Users/massa/Documents/SindCON_ERP/tests/test_third_parties.py)
+
+coluna observation em third_party_checkins e fazer o CheckIn_SindCON calcular a diferença contra Hora Entrada ou Hora Saída. 
+Se passar da tolerância de 5 minutos, ele grava a observação automaticamente, sem bloquear entrada ou saída.
+
+Caso excepcional de registro fora da tolerância:
+Adicionou-se o atributo observation na base third_party_checkins.
+Criou a migração [e2f3a4b5c6d7_third_party_checkin_observation.py](C:/Users/massa/Documents/SindCON_ERP/migrations/versions/e2f3a4b5c6d7_third_party_checkin_observation.py).
+O CheckIn_SindCON agora permite Check-In e Check-Out fora da tolerância, mas grava automaticamente:
+Registro fora da tolerancia com erro de X minutos
+Se entrada e saída estiverem fora da tolerância, as observações ficam combinadas no mesmo registro.
+O painel de Terceiros agora exibe a observação nos cards.
+O relatório PDF de Terceiros também inclui a coluna Observacao.

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-title">Relat&oacute;rios</h1>
+    <p class="text-muted">Emita relat&oacute;rios operacionais para confer&ecirc;ncia, impress&atilde;o ou arquivo.</p>
+  </div>
+</div>
+
+<section class="data-card p-3 mb-4">
+  <form class="row g-3 align-items-end" method="get">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold" for="date_from">Data inicial</label>
+      <input class="form-control" id="date_from" name="date_from" type="date" value="{{ date_from }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold" for="date_to">Data final</label>
+      <input class="form-control" id="date_to" name="date_to" type="date" value="{{ date_to }}">
+    </div>
+    <div class="col-md-4">
+      <button class="btn btn-dark w-100" type="submit"><i class="bi bi-funnel"></i> Aplicar per&iacute;odo</button>
+    </div>
+  </form>
+</section>
+
+{% set period_args = {'date_from': date_from, 'date_to': date_to} %}
+<div class="data-card">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        <th>Relat&oacute;rio</th>
+        <th>Formato</th>
+        <th>A&ccedil;&otilde;es</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <strong>Manuten&ccedil;&otilde;es, Pend&ecirc;ncias e Ocorr&ecirc;ncias</strong><br>
+          <small class="text-muted">Ordens de manuten&ccedil;&atilde;o, pend&ecirc;ncias, ocorr&ecirc;ncias e seus atributos cadastrados.</small>
+        </td>
+        <td>PDF / XLSX</td>
+        <td>
+          <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.work_orders_pdf', **period_args) }}" target="_blank" rel="noopener">
+              <i class="bi bi-file-earmark-pdf"></i> PDF
+            </a>
+            <a class="btn btn-sm btn-outline-success" href="{{ url_for('reports.work_orders_excel', **period_args) }}">
+              <i class="bi bi-file-earmark-spreadsheet"></i> Excel
+            </a>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <strong>Terceiros trabalhando</strong><br>
+          <small class="text-muted">Prestadores com Check-In aberto, aus&ecirc;ncias/f&eacute;rias, Check-Out e observa&ccedil;&otilde;es de toler&acirc;ncia.</small>
+        </td>
+        <td>PDF</td>
+        <td>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.third_parties_pdf', **period_args) }}" target="_blank" rel="noopener">
+            <i class="bi bi-file-earmark-pdf"></i> PDF
+          </a>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <strong>Gest&atilde;o de Res&iacute;duos</strong><br>
+          <small class="text-muted">Lista filtrada por condom&iacute;nio com descri&ccedil;&atilde;o, QTD e finalidade.</small>
+        </td>
+        <td>PDF</td>
+        <td>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.waste_management_pdf', **period_args) }}" target="_blank" rel="noopener">
+            <i class="bi bi-file-earmark-pdf"></i> PDF
+          </a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

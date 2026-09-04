@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -18,12 +18,12 @@
 {% set endpoint = request.endpoint or '' %}
 {% set task_module = request.view_args.get('module') if request.view_args else none %}
 {% set nav_index = 1 %}
-{% if endpoint.startswith('maintenance.') %}
-  {% set nav_index = 3 %}
-{% elif endpoint == 'operations.tasks' and task_module == 'compra' %}
-  {% set nav_index = 4 %}
-{% elif endpoint.startswith('operations.') %}
+{% if endpoint == 'operations.tasks' and task_module == 'compra' %}
   {% set nav_index = 2 %}
+{% elif endpoint.startswith('documents.') %}
+  {% set nav_index = 3 %}
+{% elif endpoint.startswith('maintenance.') %}
+  {% set nav_index = 4 %}
 {% elif endpoint.startswith('reports.') or endpoint.startswith('admin.') %}
   {% set nav_index = 5 %}
 {% endif %}
@@ -43,12 +43,15 @@
     <a href="{{ url_for('operations.assets') }}"><i class="bi bi-box-seam"></i>Ativos</a>
     <a href="{{ url_for('operations.knowledge') }}"><i class="bi bi-database"></i>Base de Informações</a>
     <a href="{{ url_for('operations.suppliers') }}"><i class="bi bi-people"></i>Fornecedores</a>
+    <a href="{{ url_for('third_parties.index') }}"><i class="bi bi-person-vcard"></i>Terceiros</a>
+    <a href="{{ url_for('waste_management.index') }}"><i class="bi bi-recycle"></i>Gestão de Resíduos</a>
     <a href="{{ url_for('operations.agenda') }}"><i class="bi bi-calendar3"></i>Agenda</a>
     <a href="{{ url_for('leitor_ocr.index') }}"><i class="bi bi-file-earmark-text"></i>Leitor_OCR</a>
+    <a href="{{ url_for('documents.index') }}"><i class="bi bi-folder2-open"></i>Documentos</a>
     {% if current_user.role in ['superadmin','sindico'] %}
     <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock"></i>Administração</a>
     {% endif %}
-    <a href="{{ url_for('reports.work_orders_pdf') }}"><i class="bi bi-file-earmark-bar-graph"></i>Relatórios</a>
+    <a href="{{ url_for('reports.index') }}"><i class="bi bi-file-earmark-bar-graph"></i>Relatórios</a>
     <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i>Sair</a>
   </nav>
 </aside>
@@ -83,21 +86,21 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
       <span>Início</span>
     </a>
-    <a class="tabbar-item" href="{{ url_for('operations.tasks', module='pendencia') }}" aria-label="Operações">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h6M8 17h4"/></svg>
-      <span>Operações</span>
-    </a>
-    <a class="tabbar-item" href="{{ url_for('maintenance.list_orders') }}" aria-label="Manutenções">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5 5L4 17v3h3l5.7-5.7a4 4 0 0 0 5-5l-2.8 2.8-3-3z"/></svg>
-      <span>Manutenção</span>
-    </a>
     <a class="tabbar-item" href="{{ url_for('operations.tasks', module='compra') }}" aria-label="Compras">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 10h9l3-7H7"/><circle cx="10" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>
       <span>Compras</span>
     </a>
-    <a class="tabbar-item" href="{{ url_for('reports.work_orders_pdf') }}" aria-label="Relatórios">
+    <a class="tabbar-item" href="{{ url_for('documents.index') }}" aria-label="Documentacao">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2h5.5A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 12h8M8 16h6"/></svg>
+      <span>Documentacao</span>
+    </a>
+    <a class="tabbar-item" href="{{ url_for('maintenance.list_orders') }}" aria-label="Manutencao">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5 5L4 17v3h3l5.7-5.7a4 4 0 0 0 5-5l-2.8 2.8-3-3z"/></svg>
+      <span>Manutencao</span>
+    </a>
+    <a class="tabbar-item" href="{{ url_for('reports.index') }}" aria-label="Relatorios">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M10 17v-4M14 17v-7M18 17v-3"/></svg>
-      <span>Relatórios</span>
+      <span>Relatorios</span>
     </a>
     <span class="tabbar-indicator" aria-hidden="true"></span>
   </nav>
@@ -108,3 +111,4 @@
 {% block scripts %}{% endblock %}
 </body>
 </html>
+

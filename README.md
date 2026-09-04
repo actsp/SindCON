@@ -96,32 +96,156 @@ SindCON/
 `-- CHANGELOG.md
 ```
 
-## Execucao local
+## Executar o SindCON_ERP localmente
 
-```bash
-python -m venv .venv
+Estas instrucoes rodam o ERP principal, ou seja, o sistema completo acessado em `http://localhost:5000`.
 
-# Windows
-.venv\Scripts\activate
+No PowerShell:
 
-# Linux/macOS
-source .venv/bin/activate
-
-pip install -r requirements.txt
-copy .env.example .env   # Windows
-# cp .env.example .env   # Linux/macOS
-
-flask --app app.py db upgrade
-flask --app app.py seed
-python app.py
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
 ```
 
-Acesse: `http://localhost:5000`
+### Subir todos os servidores com um unico comando
+
+Depois de criar a virtualenv e instalar as dependencias Python, voce pode subir o ERP principal e o app `CheckIn_SindCON` juntos usando apenas:
+
+```powershell
+npm run dev
+```
+
+Esse comando executa automaticamente:
+
+- `flask db upgrade`, para atualizar o banco local;
+- `SindCON_ERP` em `http://localhost:5000`;
+- `CheckIn_SindCON` em `http://localhost:5050`, usando o banco `C:\Users\massa\Documents\SindCON_ERP\instance\sindcon.db`.
+
+O cadastro facial fica no proprio ERP, em `http://localhost:5000/terceiros/convidados/cadastro`, e o reconhecimento/check-in facial fica no `CheckIn_SindCON`, em `http://localhost:5050`.
+
+Para usar a camera do smartphone acessando pelo IP da rede Wi-Fi, o CheckIn precisa estar em **contexto seguro**. `http://192.168.1.110:5050` nao libera webcam ao vivo. `https://192.168.1.110:5050` so libera se o certificado for considerado confiavel pelo smartphone.
+
+Para teste rapido em HTTPS local:
+
+```powershell
+$env:CHECKIN_HTTPS="1"
+$env:CHECKIN_PUBLIC_BASE_URL="https://192.168.1.110:5050"
+npm run dev
+```
+
+Depois abra no smartphone:
+
+```text
+https://192.168.1.110:5050
+```
+
+Se o navegador continuar exibindo aviso ou a mensagem de camera bloqueada, significa que o certificado autoassinado nao foi aceito como confiavel. Nesse caso, use uma destas opcoes:
+
+1. Use `Enviar foto facial`, que funciona como alternativa local.
+   No Samsung/Chrome, o botao `Tirar/Enviar foto facial` abre a camera nativa pelo seletor de arquivo.
+2. Publique no Render e acesse a URL `https://...onrender.com`.
+3. Configure seu dominio no Registro.br e use HTTPS real.
+4. Para teste tecnico avancado, gere certificado local confiavel para o IP/host e informe:
+
+```powershell
+$env:CHECKIN_SSL_CERT="C:\caminho\para\cert.pem"
+$env:CHECKIN_SSL_KEY="C:\caminho\para\key.pem"
+$env:CHECKIN_PUBLIC_BASE_URL="https://192.168.1.110:5050"
+npm run dev
+```
+
+Para encerrar os servidores, pressione `Ctrl+C` no mesmo terminal.
+
+Se precisar trocar portas temporariamente:
+
+```powershell
+$env:SINDCON_ERP_PORT="5001"
+$env:CHECKIN_PORT="5051"
+npm run dev
+```
+
+Para subir apenas um deles:
+
+```powershell
+npm run dev:erp
+npm run dev:checkin
+npm run dev:guest
+```
+
+O comando `npm run dev:guest` sobe apenas o app de referencia legado `GuestCheckIn_SindCON` nas portas `4000` e `5051`. Para o fluxo atual do SindCON, use `npm run dev`.
+
+Se quiser iniciar sem aplicar migrations, use:
+
+```powershell
+$env:SINDCON_SKIP_MIGRATIONS="1"
+npm run dev
+```
+
+Crie a virtualenv apenas na primeira vez:
+
+```powershell
+python -m venv .venv
+```
+
+Ative a virtualenv:
+
+```powershell
+.\.venv\Scripts\activate
+```
+
+Instale as dependencias:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Crie o arquivo `.env` se ele ainda nao existir:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Atualize o banco local:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app.py db upgrade
+```
+
+Se quiser criar dados de demonstracao:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app.py seed
+```
+
+Execute o ERP:
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+Acesse:
+
+```text
+http://localhost:5000
+```
 
 Banco SQLite local oficial:
 
 ```text
-instance/sindcon.db
+C:\Users\massa\Documents\SindCON_ERP\instance\sindcon.db
+```
+
+Importante: prefira `.\.venv\Scripts\python.exe -m flask ...` em vez de chamar `flask.exe` diretamente. Assim o comando usa a virtualenv correta do projeto atual `SindCON_ERP`.
+
+### Comandos equivalentes para Linux/macOS
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+python -m flask --app app.py db upgrade
+python -m flask --app app.py seed
+python app.py
 ```
 
 Nomes antigos de banco local nao devem mais ser usados. Caso exista algum arquivo antigo na pasta `instance/`, mantenha-o apenas como backup historico e use sempre `sindcon.db` para o desenvolvimento atual.
@@ -134,6 +258,269 @@ Usuarios de demonstracao:
 | Zelador | zelador@demo.com | Demo@123 |
 | Tecnico | tecnico@demo.com | Demo@123 |
 | Conselho | conselho@demo.com | Demo@123 |
+
+## Executar o CheckIn_SindCON localmente
+
+O `CheckIn_SindCON` e um app separado para prestadores registrarem **Check-In** e **Check-Out** usando `e-mail` e `CPF` cadastrados no modulo `Terceiros` do ERP.
+
+Ele fica em:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\CheckIn_SindCON
+```
+
+Por padrao, ele usa o mesmo banco do ERP:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\instance\sindcon.db
+```
+
+Antes de abrir o Check-In, garanta que o ERP ja teve as migrations aplicadas:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+.\.venv\Scripts\python.exe -m flask --app app.py db upgrade
+```
+
+Depois execute o app de Check-In:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+.\.venv\Scripts\python.exe .\CheckIn_SindCON\app.py
+```
+
+Acesse:
+
+```text
+http://localhost:5050
+```
+
+Fluxo de uso:
+
+1. Cadastre o prestador no ERP em `/terceiros/`.
+2. Preencha `e-mail` e `CPF` no cadastro do prestador.
+3. Abra `http://localhost:5050`.
+4. O prestador informa `e-mail` e `CPF`.
+5. Se existir no banco, o app mostra nome, horario de entrada, horario de saida e servico.
+6. O botao `Check-In` registra a entrada.
+7. O botao `Check-Out` aparece quando existir Check-In aberto e registra a saida.
+
+O `CheckIn_SindCON` tambem permite:
+
+- leitura de QR Code do prestador;
+- leitura facial com a base integrada do `ACT_rec.py`;
+- Check-In facial automatico quando o rosto reconhecido tiver `e-mail` e `CPF` correspondentes a um prestador cadastrado em `Terceiros`.
+
+Base facial padrao usada pelo CheckIn:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\instance\guest_checkin\db.json
+```
+
+Para usar reconhecimento facial, gere o link da linha do prestador em `Terceiros`, cadastre a foto facial pelo `CheckIn_SindCON` e depois abra `http://localhost:5050`.
+
+No modulo `Terceiros`, cada prestador possui um botao `Link de Cadastro` nas acoes da tabela. Esse botao abre o `CheckIn_SindCON` na porta `5050` com `Nome`, `email` e `CPF` ja preenchidos, por exemplo:
+
+```text
+http://localhost:5050/cadastro-facial?nome=Joao+Silva&email=joao%40exemplo.com&cpf=123.456.789-00
+```
+
+Ao abrir esse link, o prestador precisa apenas ativar a camera ou enviar a foto e clicar em `Salvar foto facial`.
+
+Para apontar o Check-In para outro banco SQLite:
+
+```powershell
+$env:CHECKIN_DATABASE_PATH="D:\Bancos\SindCON\sindcon.db"
+.\.venv\Scripts\python.exe .\CheckIn_SindCON\app.py
+```
+
+Nao copie literalmente `C:\caminho\para\sindcon.db`; esse texto e apenas exemplo de caminho.
+
+Para usar outra porta:
+
+```powershell
+$env:CHECKIN_PORT="5051"
+.\.venv\Scripts\python.exe .\CheckIn_SindCON\app.py
+```
+
+Neste caso, acesse:
+
+```text
+http://localhost:5051
+```
+
+### Corrigir erro `unable to open database file` no CheckIn_SindCON
+
+Se o CheckIn abrir erro parecido com:
+
+```text
+sqlite3.OperationalError: unable to open database file
+```
+
+quase sempre o caminho do banco esta errado na variavel `CHECKIN_DATABASE_PATH`.
+
+No PowerShell, confira:
+
+```powershell
+echo $env:CHECKIN_DATABASE_PATH
+```
+
+Se aparecer um caminho antigo, inexistente ou apenas de exemplo, limpe a variavel nesta janela do PowerShell:
+
+```powershell
+Remove-Item Env:\CHECKIN_DATABASE_PATH -ErrorAction SilentlyContinue
+```
+
+Depois rode novamente usando o banco padrao do projeto:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+.\.venv\Scripts\python.exe .\CheckIn_SindCON\app.py
+```
+
+O banco esperado e:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\instance\sindcon.db
+```
+
+Se quiser forcar esse caminho manualmente:
+
+```powershell
+$env:CHECKIN_DATABASE_PATH="C:\Users\massa\Documents\SindCON_ERP\instance\sindcon.db"
+.\.venv\Scripts\python.exe .\CheckIn_SindCON\app.py
+```
+
+## Guest Check-in facial integrado ao modulo Terceiros
+
+O modulo `Terceiros` tambem expoe uma integracao JSON para um app externo de **cadastro de convidados terceirizados recorrentes** e **portaria com reconhecimento facial**.
+
+Esse fluxo e separado do `CheckIn_SindCON`: ele foi integrado a partir do modulo Python reutilizavel `ACT_rec.py` do pacote `guest-checkin-essential-export.zip`.
+
+Estrutura integrada:
+
+```text
+app/third_parties/guest_checkin/
+|-- ACT_rec.py       # nucleo preservado: cadastro, login, token, logs, reset e comparacao facial
+|-- adapters.py      # adapter de infraestrutura para banco JSON local
+|-- services.py      # camada de regra de negocio do SindCON
+|-- controllers.py   # rotas/endpoints Flask ligados ao blueprint /terceiros
+```
+
+Variaveis de ambiente:
+
+```text
+GUEST_CHECKIN_DB_PATH=instance/guest_checkin/db.json
+GUEST_CHECKIN_ADMIN_PASSWORD=troque-esta-senha-portaria
+GUEST_CHECKIN_AUTH_TOKEN=troque-este-token-portaria
+GUEST_CHECKIN_REGISTRATION_URL=http://127.0.0.1:5000/terceiros/convidados/cadastro
+GUEST_CHECKIN_GATE_URL=http://127.0.0.1:5000/terceiros/convidados/cadastro
+```
+
+Na tela `/terceiros/`, o ERP exibe links locais para:
+
+- `Link de cadastro`: tela publica de auto-cadastro facial no proprio ERP;
+- `Portaria facial`: a mesma tela local de cadastro facial, em `http://127.0.0.1:5000/terceiros/convidados/cadastro`.
+
+O visitante/prestador acessa essa tela, informa `Nome`, `email` e `CPF`, captura ou envia uma foto e o ERP salva o cadastro usando:
+
+```text
+POST /terceiros/convidados/cadastrar
+```
+
+Exemplo equivalente via PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post `
+  -Uri "http://127.0.0.1:5000/terceiros/convidados/cadastrar" `
+  -ContentType "application/json" `
+  -Body '{"nome":"Visitante","email":"visitante@example.com","cpf":"12345678900","foto_base64":"data:image/jpeg;base64,ZmFrZS1pbWFnZQ=="}'
+```
+
+O reconhecimento e o Check-In facial do prestador sao feitos no `CheckIn_SindCON`, em `http://localhost:5050`.
+
+Endpoints disponiveis no ERP:
+
+```text
+POST /terceiros/convidados/cadastrar
+POST /terceiros/portaria/login
+GET  /terceiros/portaria
+GET  /terceiros/convidados
+POST /terceiros/portaria/acessos
+POST /terceiros/portaria/reset
+POST /terceiros/portaria/comparar-facial
+```
+
+Cadastrar um convidado:
+
+```powershell
+$body = @{
+  nome = "Visitante Recorrente"
+  email = "visitante@example.com"
+  cpf = "123.456.789-00"
+  foto_base64 = "data:image/jpeg;base64,ZmFrZS1pbWFnZQ=="
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/terceiros/convidados/cadastrar" -Body $body -ContentType "application/json"
+```
+
+Login da portaria:
+
+```powershell
+$login = @{ senha = "troque-esta-senha-portaria" } | ConvertTo-Json
+$session = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/terceiros/portaria/login" -Body $login -ContentType "application/json"
+$token = $session.token
+```
+
+Listar convidados ou carregar painel da portaria:
+
+```powershell
+$headers = @{ Authorization = "Bearer $token" }
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:5000/terceiros/convidados" -Headers $headers
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:5000/terceiros/portaria" -Headers $headers
+```
+
+Registrar acesso pela portaria:
+
+```powershell
+$access = @{
+  guestId = "ID_DO_CONVIDADO"
+  status = "allowed"
+  confidence = 0.91
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/terceiros/portaria/acessos" -Headers $headers -Body $access -ContentType "application/json"
+```
+
+Resetar a base local de convidados/logs:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/terceiros/portaria/reset" -Headers $headers
+```
+
+Comparar descritores faciais ja calculados pelo app externo:
+
+```powershell
+$face = @{
+  descriptor = @(0.1, 0.2, 0.3)
+  registeredDescriptors = @(
+    @{
+      guest = @{ name = "Visitante Recorrente" }
+      descriptor = @(0.1, 0.2, 0.31)
+    }
+  )
+  threshold = 0.48
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/terceiros/portaria/comparar-facial" -Body $face -ContentType "application/json"
+```
+
+Observacoes:
+
+- o cadastro publico valida `Nome`, `Email`, `CPF` e foto Base64;
+- as rotas de portaria exigem token via `Authorization: Bearer TOKEN`;
+- o reconhecimento facial em si deve calcular os descritores no app externo/camera; o ERP compara os vetores numericos recebidos;
+- o banco JSON e temporario e esta encapsulado por adapter para futura troca por SQLite, PostgreSQL, Supabase ou outro banco.
 
 ## Producao WSGI com Gunicorn
 
@@ -325,8 +712,62 @@ Consulte `docs/ARQUITETURA.md`, `docs/REQUISITOS.md` e `docs/API.md`.
 - agenda integrada;
 - IA/visao computacional;
 - Leitor_OCR para boletos, demonstrativos, notas e imagens;
+- Documentos para digitalizacao, armazenamento, indexacao, rastreabilidade e TAG SEO;
 - automacoes preventivas;
 - painel desktop comercial com menu lateral.
+
+## Documentos
+
+O modulo `Documentos` fica disponivel em:
+
+```text
+/documentos/
+```
+
+Ele foi incorporado a partir das caracteristicas do projeto `FileOrganizer.zip` e adaptado ao SindCON para uso pelo sindico como organizador de documentos do condominio.
+
+Recursos principais:
+
+- upload de PDFs, imagens digitalizadas, textos, planilhas e documentos Office;
+- captura por smartphone quando o navegador permitir camera no campo de arquivo;
+- armazenamento local gerenciado em `instance/documentos`;
+- miniaturas em `instance/documentos_thumbs`;
+- deduplicacao por `sha256`, evitando cadastrar o mesmo arquivo mais de uma vez;
+- ID de rastreabilidade no formato `DOC-AAAAMMDD-CONDOMINIO-SEQUENCIAL`;
+- titulo, descricao, localizacao fisica/digital e TAGs;
+- busca por ID, titulo, descricao, localizacao, TAG e hash;
+- indexacao de pasta local com varredura de subpastas;
+- detalhe editavel por documento;
+- abertura, download, reindexacao e exclusao;
+- quantificacao de TAG SEO por frequencia e peso de 1 a 10;
+- API autenticada para listar documentos e TAGs.
+
+Variaveis locais:
+
+```text
+DOCUMENTS_STORAGE_FOLDER=instance/documentos
+DOCUMENTS_THUMBNAIL_FOLDER=instance/documentos_thumbs
+```
+
+Fluxo recomendado:
+
+1. Acesse `/documentos/`.
+2. Clique em `Digitalizar/Enviar`.
+3. Envie um PDF, imagem ou documento ja digitalizado.
+4. Preencha `Titulo`, `Localizacao`, `TAGs` e `Descricao`.
+5. Use o ID de rastreabilidade para localizar o documento depois.
+6. Acesse `TAGs` para ver a quantificacao SEO e os documentos associados.
+
+API autenticada:
+
+```text
+GET /documentos/api
+GET /documentos/api?q=contrato
+GET /documentos/api?tag=fiscal
+GET /documentos/api/tags
+```
+
+Observacao de producao: em Render, arquivos salvos em `instance/documentos` dependem do filesystem do servico. Para persistencia real entre redeploys/restarts, use disco persistente pago ou migre o armazenamento para nuvem, mantendo no banco apenas metadados e URL do arquivo.
 
 ## Leitor_OCR
 
@@ -963,3 +1404,218 @@ flask --app app.py seed
 ```
 
 Esse comando e apenas para dados locais de demonstracao.
+
+## Producao comercial: facial, LGPD, Render e dominio proprio
+
+### Base facial persistente
+
+O fluxo atual nao usa mais o arquivo local abaixo como base principal de producao:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\instance\guest_checkin\db.json
+```
+
+Esse arquivo fica apenas como legado do prototipo `ACT_rec.py`. Os novos cadastros faciais sao salvos no banco persistente principal do SindCON, nas tabelas:
+
+```text
+facial_guests
+facial_access_logs
+```
+
+No desenvolvimento local, essas tabelas ficam em:
+
+```text
+C:\Users\massa\Documents\SindCON_ERP\instance\sindcon.db
+```
+
+No Render, elas ficam no PostgreSQL apontado por:
+
+```text
+DATABASE_URL
+```
+
+Para importar cadastros antigos do `db.json` local para o banco persistente:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app.py import-legacy-facial-json "C:\Users\massa\Documents\SindCON_ERP\instance\guest_checkin\db.json"
+```
+
+Antes de publicar, rode migrations localmente:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app.py db upgrade
+```
+
+No Render, o `Dockerfile` ja executa:
+
+```bash
+flask --app wsgi.py db upgrade
+```
+
+### Chave para proteger dados faciais
+
+Em producao, configure uma chave exclusiva em `FACIAL_DATA_KEY`. Para gerar uma chave Fernet pelo PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+No Render:
+
+1. Abra o Web Service `sindcon`.
+2. Entre em `Environment`.
+3. Adicione:
+
+```text
+FACIAL_DATA_KEY=cole-a-chave-gerada-aqui
+FORCE_HTTPS=1
+```
+
+Tambem mantenha:
+
+```text
+SECRET_KEY=gerada pelo Render ou chave forte
+DATABASE_URL=gerada pelo banco PostgreSQL do Blueprint
+OPENAI_API_KEY=sua chave OpenAI
+```
+
+Sem `FACIAL_DATA_KEY`, o sistema continua funcionando em desenvolvimento, mas producao deve usar essa variavel para proteger fotos faciais.
+
+### Painel administrativo de cadastros faciais
+
+No ERP:
+
+```text
+/terceiros/faciais
+```
+
+Esse painel permite:
+
+- listar cadastros faciais persistentes;
+- verificar versao do consentimento LGPD;
+- consultar logs recentes de reconhecimento facial;
+- excluir/revogar dados faciais de um prestador.
+
+O fluxo de exclusao marca o cadastro como inativo e remove a foto protegida, mantendo rastreabilidade operacional minima.
+
+### Termo LGPD em PDF
+
+O cadastro facial agora exige aceite LGPD antes da foto. O PDF padrao pode ser aberto em:
+
+```text
+/terceiros/convidados/termo-lgpd-facial.pdf
+```
+
+No app `CheckIn_SindCON` local:
+
+```text
+http://localhost:5050/termo-lgpd-facial.pdf
+```
+
+A tela de cadastro facial exibe o checkbox:
+
+```text
+Li e aceito o termo LGPD para cadastro facial.
+```
+
+Sem o aceite, o cadastro e recusado pelo servidor.
+
+### Politica de privacidade
+
+A politica publica inicial fica em:
+
+```text
+/privacidade
+```
+
+Ela explica a finalidade do tratamento, o uso de dados sensiveis faciais, a possibilidade de revogacao/exclusao e o caminho administrativo no sistema.
+
+### HTTPS obrigatorio
+
+Em producao, use:
+
+```text
+FORCE_HTTPS=1
+```
+
+O app respeita o proxy do Render e redireciona requisicoes HTTP para HTTPS. Em desenvolvimento local, deixe:
+
+```text
+FORCE_HTTPS=0
+```
+
+### Backup automatico
+
+Para SQLite local, gere backup manual com:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app.py backup-db
+```
+
+Para Render/PostgreSQL:
+
+1. Use plano pago de PostgreSQL para backups gerenciados e recuperacao.
+2. No plano free, crie rotina externa com `pg_dump`, pois backups logicos automaticos nao sao garantidos para instancias free.
+3. Para backup periodico, configure um Render Cron Job ou automacao externa executando `pg_dump` contra `DATABASE_URL` e salvando em armazenamento externo, como S3, Google Drive empresarial ou outro cofre de backup.
+
+### Separar teste e producao
+
+Ambiente local/teste:
+
+```text
+FLASK_ENV=development
+FORCE_HTTPS=0
+DATABASE_URL=sqlite:///C:/Users/massa/Documents/SindCON_ERP/instance/sindcon.db
+```
+
+Ambiente Render/producao:
+
+```text
+FLASK_ENV=production
+FORCE_HTTPS=1
+DATABASE_URL=PostgreSQL do Render
+FACIAL_DATA_KEY=chave Fernet exclusiva
+SECRET_KEY=chave forte
+OPENAI_API_KEY=sua chave OpenAI
+```
+
+Nao use a mesma base de teste para clientes reais.
+
+### Dominio proprio pelo Registro.br
+
+Fluxo recomendado:
+
+1. Registre o dominio no Registro.br, por exemplo:
+
+```text
+sindcon.com.br
+```
+
+2. No Render, abra o Web Service `sindcon`.
+3. Va em `Settings` > `Custom Domains`.
+4. Adicione:
+
+```text
+sindcon.com.br
+www.sindcon.com.br
+app.sindcon.com.br
+```
+
+5. O Render exibira os registros DNS necessarios.
+6. No Registro.br, entre no dominio e acesse `CONFIGURAR ZONA DNS` ou `CONFIGURAR ENDERECAMENTO`.
+7. Cadastre os registros indicados pelo Render.
+8. Remova registros `AAAA` se o Render orientar, para evitar conflito de IPv6.
+9. Volte ao Render e aguarde a verificacao do dominio.
+10. Quando o dominio estiver verificado, confirme HTTPS ativo.
+
+Para uso comercial, prefira:
+
+```text
+https://app.seudominio.com.br
+```
+
+e deixe o site institucional/marketing em:
+
+```text
+https://seudominio.com.br
+```

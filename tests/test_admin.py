@@ -1,5 +1,5 @@
 from app.extensions import db
-from app.models import AuditLog, GenericTask, Location, LoginHistory, User, WorkOrder
+from app.models import AuditLog, Condominium, GenericTask, Location, LoginHistory, User, WorkOrder
 from app.timezone import local_now
 
 
@@ -24,6 +24,44 @@ def test_admin_create_user(auth, app):
         assert user is not None
         assert user.role == "tecnico"
         assert db.session.scalar(db.select(AuditLog).where(AuditLog.action == "user.created")) is not None
+
+
+def test_admin_can_create_and_edit_condominiums(auth, app):
+    response = auth.post(
+        "/admin/condominios",
+        data={
+            "name": "Residencial Novo",
+            "cnpj": "12.345.678/0001-90",
+            "address": "Rua A, 100",
+            "active": "on",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Residencial Novo" in response.data
+    with app.app_context():
+        condominium = db.session.scalar(db.select(Condominium).where(Condominium.name == "Residencial Novo"))
+        assert condominium is not None
+        condominium_id = condominium.id
+
+    response = auth.post(
+        f"/admin/condominios/{condominium_id}/editar",
+        data={
+            "name": "Residencial Atualizado",
+            "cnpj": "12.345.678/0001-90",
+            "address": "Rua B, 200",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Residencial Atualizado" in response.data
+    with app.app_context():
+        condominium = db.session.get(Condominium, condominium_id)
+        assert condominium.name == "Residencial Atualizado"
+        assert condominium.address == "Rua B, 200"
+        assert condominium.active is False
 
 
 def test_login_history_records_success_and_failure(client, app):

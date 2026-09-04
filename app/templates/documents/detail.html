@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ document.display_name }} · Documentos{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title mb-1">{{ document.display_name }}</h1>
+    <p class="text-muted mb-0"><code>{{ document.traceability_id }}</code> · {{ document.document_type }} · {{ document.size_label }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('documents.index') }}"><i class="bi bi-arrow-left"></i> Voltar</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('documents.view_file', document_id=document.id) }}" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Abrir</a>
+    <a class="btn btn-primary" href="{{ url_for('documents.download_file', document_id=document.id) }}"><i class="bi bi-download"></i> Baixar</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="data-card p-4">
+      <h2 class="h5">Metadados de indexacao</h2>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <label class="form-label fw-semibold" for="traceability_id">ID do documento</label>
+            <input class="form-control" id="traceability_id" name="traceability_id" value="{{ document.traceability_id }}" required>
+          </div>
+          <div class="col-lg-6">
+            <label class="form-label fw-semibold" for="filename">Nome do arquivo</label>
+            <input class="form-control" id="filename" name="filename" value="{{ document.filename }}" required>
+          </div>
+          <div class="col-lg-6">
+            <label class="form-label fw-semibold" for="title">Titulo</label>
+            <input class="form-control" id="title" name="title" value="{{ document.title }}" required>
+          </div>
+          <div class="col-lg-12">
+            <label class="form-label fw-semibold" for="storage_location">Localizacao</label>
+            <input class="form-control" id="storage_location" name="storage_location" value="{{ document.storage_location or '' }}">
+          </div>
+          <div class="col-lg-12">
+            <label class="form-label fw-semibold" for="tags">TAGs</label>
+            <input class="form-control" id="tags" name="tags" value="{{ document.tags or '' }}">
+          </div>
+          <div class="col-lg-12">
+            <label class="form-label fw-semibold" for="description">Descricao</label>
+            <textarea class="form-control" id="description" name="description" rows="5">{{ document.description or '' }}</textarea>
+          </div>
+          <div class="col-lg-12">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Salvar metadados</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+  <div class="col-lg-4">
+    <section class="data-card p-4 mb-4">
+      <h2 class="h5">Rastreabilidade</h2>
+      <dl class="documents-meta">
+        <dt>ID</dt><dd><code>{{ document.traceability_id }}</code></dd>
+        <dt>SHA-256</dt><dd><code>{{ document.sha256[:18] }}...</code></dd>
+        <dt>Paginas</dt><dd>{{ document.page_count or '-' }}</dd>
+        <dt>Indexado em</dt><dd>{{ document.indexed_at or '-' }}</dd>
+        <dt>Ultima visualizacao</dt><dd>{{ document.last_viewed_at or '-' }}</dd>
+      </dl>
+      <form method="post" action="{{ url_for('documents.reindex', document_id=document.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-secondary w-100" type="submit"><i class="bi bi-arrow-repeat"></i> Reindexar</button>
+      </form>
+    </section>
+    <section class="data-card p-4">
+      <h2 class="h5">Remover indice</h2>
+      <p class="text-muted">Remove o registro e o arquivo armazenado localmente.</p>
+      <form method="post" action="{{ url_for('documents.delete', document_id=document.id) }}" onsubmit="return confirm('Remover este documento?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger w-100" type="submit"><i class="bi bi-trash"></i> Remover</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

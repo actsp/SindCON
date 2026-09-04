@@ -1,0 +1,127 @@
+O SindCON_ERP é uma plataforma web em Python Flask para gestão operacional de condomínios, pensada como um ERP comercial: multiusuário, modular, responsivo, auditável e preparado para evoluir com APIs REST, automações e integrações futuras.
+Objetivo
+Centralizar a gestão do condomínio em uma única aplicação: manutenções, tarefas operacionais, compras, ocorrências, pendências, fornecedores, ativos, relatórios, indicadores, usuários, auditoria e histórico de ações.
+Estrutura Técnica
+O projeto usa uma arquitetura modular em Flask, com:
+app/: núcleo da aplicação e módulos funcionais.
+app/api/: endpoints REST.
+app/maintenance/: gestão de manutenções.
+app/operations/: tarefas, compras, ocorrências e operações.
+app/admin/: usuários, permissões, logs e auditoria.
+scraperlib/: biblioteca central de scraping incorporada ao módulo de compras.
+migrations/: controle evolutivo do banco.
+templates/ e static/: interface web, CSS e JavaScript.
+app.py: entrada principal da aplicação.
+render.yaml: configuração para deploy no Render.
+Módulos e Funcionalidades
+O sistema possui módulos para:
+Painel geral com indicadores e gráficos.
+Manutenções corretivas, preventivas, recorrentes e agendadas.
+Kanban de manutenções com drag and drop.
+Compras com validação automática de preços via scraping.
+Pendências, ocorrências e demandas administrativas.
+Fornecedores, ativos/equipamentos e base de informações.
+Agenda operacional.
+Relatórios em PDF.
+Administração de usuários e permissões.
+Histórico de login e auditoria de ações.
+API REST para futuras automações.
+Gestão e Indicadores
+O Painel oferece visão gerencial do condomínio, com indicadores e gráficos sobre:
+Status das manutenções.
+Pendências abertas por prioridade.
+Ocorrências por prioridade.
+Itens urgentes.
+Registros recentes.
+Atividades próximas do vencimento.
+Isso transforma o sistema em uma ferramenta de controle operacional, permitindo acompanhar gargalos, priorizar ações e tomar decisões com base em dados.
+Gestão de Manutenções
+O módulo de manutenções é um dos principais núcleos do SindCON_ERP. Ele permite cadastrar, editar, excluir, acompanhar e auditar ordens de manutenção com campos como:
+Tipo de serviço.
+Responsável.
+Status.
+Prioridade.
+Local.
+Descrição.
+Datas.
+Valor estimado.
+Foto da manutenção.
+Manutenção recorrente.
+Manutenção agendada.
+Os status contemplam o fluxo operacional completo:
+Aberta.
+Em andamento.
+Aguardando Terceiro.
+Em Aprovação.
+Concluída.
+Cancelada.
+Também há histórico de movimentações, atualização de datas de início/conclusão e registro auditável das alterações.
+Kanban de Manutenções
+O sistema oferece visualização em Tabela e Kanban, com preferência salva no localStorage.
+O Kanban permite visualizar as manutenções por etapa, como:
+Aberta.
+Em andamento.
+Aguardando terceiro.
+Concluída.
+Seus principais benefícios são:
+Visão rápida do volume de trabalho em cada fase.
+Facilidade para identificar gargalos.
+Organização visual das prioridades.
+Movimentação intuitiva por drag and drop.
+Atualização automática no banco via API REST.
+Melhor acompanhamento da equipe operacional.
+Ao arrastar um cartão no Kanban, o sistema atualiza status, coluna, posição, versão e datas aplicáveis, além de registrar o movimento no histórico.
+Funcionalidade de Scraping em Compras
+Um dos diferenciais mais fortes do SindCON_ERP está no módulo de Compras, que incorpora a biblioteca central scraperlib.
+Antes de exibir a tabela de compras, o sistema realiza uma busca por scraping usando o título do item cadastrado. A lógica compara o Valor Estimado informado no ERP com a faixa de preços encontrada na busca do Buscapé.
+A regra é:
+Se minimum_price <= Valor_Estimado <= maximum_price
+então exibe ✅ Dentro
+senão exibe ⚠️ Fora
+Além disso, o sistema exibe:
+Valor mínimo encontrado.
+Valor máximo encontrado.
+Valor médio encontrado.
+Link de referência da busca.
+Indicação visual se o orçamento está dentro ou fora da variação de mercado.
+Essa funcionalidade agrega muito valor comercial ao sistema, porque ajuda o condomínio a:
+Validar se uma compra está compatível com o mercado.
+Evitar orçamentos superfaturados.
+Dar mais transparência ao síndico e conselho.
+Apoiar decisões de aprovação de compras.
+Registrar uma referência objetiva de preço.
+Melhorar controle financeiro e governança.
+Em resumo, o SindCON_ERP não é apenas um cadastro de tarefas: ele é uma plataforma de gestão operacional com indicadores, controle, auditoria, automação futura e inteligência prática aplicada à rotina de condomínios.
+
+
+********************************
+Vou criar um pacote guest_checkin dentro de third_parties: o ACT_rec.py fica como núcleo preservado, e acima dele entram adapter, service e controller
+O repositório já está com bastante trabalho não versionado de etapas anteriores; vou mexer só no necessário para esta integração e evitar tocar em mudanças alheias. Agora vou extrair o ZIP para tmp/guest_checkin_source e ler os arquivos como referência.
+A extração com limpeza prévia foi bloqueada pela política de segurança por envolver remoção recursiva. Vou usar uma pasta nova de leitura, sem apagar nada.
+Executou $zip='C:\Users\massa\Documents\SindCON_ERP\guest-checkin-essential-export.zip'; $out='C:\Users\massa\Documents\SindCON_ERP\tmp\guest_checkin_source_20260817'; New-Item -ItemType Directory -Force -Path $out | Out-Null; Expand-Archive -LiteralPath $zip -DestinationPath $out -Force; Get-ChildItem -Recurse -Path $out | Select-Object FullName,Length
+O ZIP tem mais coisa do que o resumo citava, incluindo cliente React e servidor Node, mas vou absorver só o que serve para o seu objetivo: o núcleo ACT_rec.py, testes e o formato do db.json/API. Vou abrir esses arquivos agora.
+
+Executou comandos
+
+O núcleo Python é bem direto: cadastra convidados em JSON por CPF, valida nome/e-mail/CPF/foto, autentica portaria por token, registra logs e compara descritores faciais já calculados. Vou integrar isso como um submódulo reutilizável dentro de app/third_parties, expondo endpoints JSON para o app externo na porta 5051 consumir.
+
+Executou comandos
+
+Vou criar um pacote guest_checkin dentro de third_parties: o ACT_rec.py fica como núcleo preservado, e acima dele entram adapter, service e controller Flask. Os endpoints serão públicos apenas no cadastro/login, e protegidos por token nas ações de portaria.
+
+Criado ACT_rec.py+289-0
+
+Núcleo incorporado. Vou adicionar agora adapter/service/controller, mantendo o JSON como armazenamento temporário configurável, mas encapsulado para trocar por SQLite/PostgreSQL depois sem mexer nas rotas.
+*********************************
+o CheckIn carrega a base de convidados/fotos do ACT_rec.py, extrai descritores faciais no navegador, envia os descritores ao Flask para comparação usando comparar_descritores_faciais, 
+e quando houver match faz o Check-In usando o e-mail/CPF do prestador reconhecido. Assim o QR Code continua funcionando, mas o rosto vira outro caminho de liberação.
+
+****************************
+O que ajustei:
+Removi o efeito de “quadro preto” abaixo da foto no cadastro facial.
+A câmera/foto agora usa uma área com proporção estável e fundo claro.
+Ao capturar pela webcam, a imagem é recortada em formato quadrado centralizado, o que melhora a chance do reconhecimento facial.
+Ao capturar a foto, a câmera é parada e a prévia fica limpa, sem sobra preta.
+Corrigi o caminho da base facial no CheckIn_SindCON.
+O erro principal era este: o cadastro facial do ERP salvava em:
+C:\Users\massa\Documents\SindCON_ERP\instance\guest_checkin\db.json

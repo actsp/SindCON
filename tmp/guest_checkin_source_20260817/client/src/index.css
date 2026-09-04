@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: #eef2f7;
+  color: #111827;
+}
+
+video,
+canvas {
+  transform: scaleX(-1);
+}

@@ -1,0 +1,12 @@
+{
+  "name": "sindcon-erp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scripts locais para subir o SindCON_ERP e apps auxiliares de desenvolvimento.",
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1",
+    "dev:erp": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1 -Only erp",
+    "dev:checkin": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1 -Only checkin",
+    "dev:guest": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1 -Only guest"
+  }
+}

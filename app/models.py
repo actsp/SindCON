@@ -76,6 +76,94 @@ class Supplier(TimestampMixin, TenantMixin, db.Model):
     sla_hours = db.Column(db.Integer, default=24)
     active = db.Column(db.Boolean, default=True)
 
+class ThirdPartyWorker(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "third_party_workers"
+    id = db.Column(db.Integer, primary_key=True)
+    worker_code = db.Column(db.String(60), index=True)
+    provider_name = db.Column(db.String(160), nullable=False)
+    cpf = db.Column(db.String(20), index=True)
+    email = db.Column(db.String(160), index=True)
+    entry_time = db.Column(db.Time)
+    exit_time = db.Column(db.Time)
+    service_type = db.Column(db.String(40), nullable=False, default="Outros", index=True)
+    supplier_id = db.Column(db.Integer, db.ForeignKey("suppliers.id"))
+    observation = db.Column(db.Text)
+    ferias = db.Column(db.Boolean, default=False, nullable=False)
+    works_monday = db.Column(db.Boolean, default=False, nullable=False)
+    works_tuesday = db.Column(db.Boolean, default=False, nullable=False)
+    works_wednesday = db.Column(db.Boolean, default=False, nullable=False)
+    works_thursday = db.Column(db.Boolean, default=False, nullable=False)
+    works_friday = db.Column(db.Boolean, default=False, nullable=False)
+    works_saturday = db.Column(db.Boolean, default=False, nullable=False)
+    works_sunday = db.Column(db.Boolean, default=False, nullable=False)
+    supplier = db.relationship("Supplier")
+
+class ThirdPartyCheckIn(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "third_party_checkins"
+    id = db.Column(db.Integer, primary_key=True)
+    worker_id = db.Column(db.Integer, db.ForeignKey("third_party_workers.id"), nullable=False, index=True)
+    check_in = db.Column(db.DateTime, nullable=False, index=True)
+    check_out = db.Column(db.DateTime, index=True)
+    source = db.Column(db.String(40), default="CheckIn_SindCON", nullable=False)
+    observation = db.Column(db.Text)
+    worker = db.relationship("ThirdPartyWorker")
+
+class FacialGuest(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "facial_guests"
+    id = db.Column(db.Integer, primary_key=True)
+    public_id = db.Column(db.String(36), nullable=False, unique=True, index=True)
+    worker_id = db.Column(db.Integer, db.ForeignKey("third_party_workers.id"), index=True)
+    name = db.Column(db.String(160), nullable=False)
+    email = db.Column(db.String(160), nullable=False, index=True)
+    cpf = db.Column(db.String(20), nullable=False, index=True)
+    photo_protected = db.Column(db.Text, nullable=False)
+    consent_accepted = db.Column(db.Boolean, default=False, nullable=False)
+    consent_version = db.Column(db.String(30), default="LGPD-FACIAL-1.0", nullable=False)
+    consent_ip_address = db.Column(db.String(64))
+    consent_user_agent = db.Column(db.String(255))
+    active = db.Column(db.Boolean, default=True, nullable=False, index=True)
+    deleted_at = db.Column(db.DateTime)
+    worker = db.relationship("ThirdPartyWorker")
+
+class FacialAccessLog(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "facial_access_logs"
+    id = db.Column(db.Integer, primary_key=True)
+    facial_guest_id = db.Column(db.Integer, db.ForeignKey("facial_guests.id"), index=True)
+    status = db.Column(db.String(40), nullable=False, index=True)
+    confidence = db.Column(db.Numeric(7, 4), default=0)
+    source = db.Column(db.String(60), default="facial", nullable=False)
+    ip_address = db.Column(db.String(64))
+    user_agent = db.Column(db.String(255))
+    guest = db.relationship("FacialGuest")
+
+class WasteRecord(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "waste_records"
+    id = db.Column(db.Integer, primary_key=True)
+    description = db.Column(db.String(255), nullable=False)
+    quantity = db.Column(db.Numeric(12, 2), nullable=False, default=0)
+    purpose_origin = db.Column(db.String(180))
+    history = db.Column(db.Text)
+    condominium = db.relationship("Condominium")
+
+class WasteCircularTransfer(TimestampMixin, db.Model):
+    __tablename__ = "waste_circular_transfers"
+    id = db.Column(db.Integer, primary_key=True)
+    source_record_id = db.Column(db.Integer, db.ForeignKey("waste_records.id"), nullable=False, index=True)
+    source_condominium_id = db.Column(db.Integer, db.ForeignKey("condominiums.id"), nullable=False, index=True)
+    destination_condominium_id = db.Column(db.Integer, db.ForeignKey("condominiums.id"), nullable=False, index=True)
+    description = db.Column(db.String(255), nullable=False)
+    quantity = db.Column(db.Numeric(12, 2), nullable=False, default=0)
+    purpose_destination = db.Column(db.String(180))
+    transfer_date = db.Column(db.Date, nullable=False, index=True)
+    transfer_time = db.Column(db.Time, nullable=False)
+    source_quantity_before = db.Column(db.Numeric(12, 2), nullable=False, default=0)
+    source_quantity_after = db.Column(db.Numeric(12, 2), nullable=False, default=0)
+    status = db.Column(db.String(30), default="confirmado", nullable=False, index=True)
+    history = db.Column(db.Text)
+    source_record = db.relationship("WasteRecord")
+    source_condominium = db.relationship("Condominium", foreign_keys=[source_condominium_id])
+    destination_condominium = db.relationship("Condominium", foreign_keys=[destination_condominium_id])
+
 class Attachment(TimestampMixin, TenantMixin, db.Model):
     __tablename__ = "attachments"
     id = db.Column(db.Integer, primary_key=True)
@@ -196,6 +284,7 @@ class GenericTask(TimestampMixin, TenantMixin, db.Model):
     next_action = db.Column(db.String(255))
     estimated_value = db.Column(db.Numeric(12,2))
     selected_fund = db.Column(db.String(120))
+    previous_status = db.Column(db.String(40))
     supplier_id = db.Column(db.Integer, db.ForeignKey("suppliers.id"))
     assigned_to_id = db.Column(db.Integer, db.ForeignKey("users.id"))
     supplier = db.relationship("Supplier")
@@ -228,6 +317,43 @@ class KnowledgeBase(TimestampMixin, TenantMixin, db.Model):
     file_path = db.Column(db.String(255))
     version = db.Column(db.String(30), default="1.0")
     active = db.Column(db.Boolean, default=True)
+
+class ManagedDocument(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "managed_documents"
+    id = db.Column(db.Integer, primary_key=True)
+    traceability_id = db.Column(db.String(40), nullable=False, unique=True, index=True)
+    filename = db.Column(db.String(255), nullable=False, index=True)
+    original_name = db.Column(db.String(255))
+    original_path = db.Column(db.Text)
+    stored_path = db.Column(db.Text, nullable=False)
+    thumbnail_path = db.Column(db.Text)
+    extension = db.Column(db.String(20), nullable=False, index=True)
+    document_type = db.Column(db.String(40), default="documento", nullable=False, index=True)
+    mime_type = db.Column(db.String(120), nullable=False)
+    sha256 = db.Column(db.String(64), nullable=False, index=True)
+    size_bytes = db.Column(db.Integer, nullable=False, default=0)
+    page_count = db.Column(db.Integer)
+    title = db.Column(db.String(255), nullable=False, index=True)
+    description = db.Column(db.Text)
+    storage_location = db.Column(db.String(255), index=True)
+    tags = db.Column(db.String(600), index=True)
+    indexed_at = db.Column(db.DateTime)
+    last_viewed_at = db.Column(db.DateTime)
+    uploaded_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    uploaded_by = db.relationship("User")
+
+    @property
+    def display_name(self):
+        return self.title or self.filename
+
+    @property
+    def size_label(self):
+        value = float(self.size_bytes or 0)
+        for unit in ("B", "KB", "MB", "GB"):
+            if value < 1024 or unit == "GB":
+                return f"{value:.1f} {unit}" if unit != "B" else f"{int(value)} {unit}"
+            value /= 1024
+        return f"{value:.1f} GB"
 
 class CalendarEvent(TimestampMixin, TenantMixin, db.Model):
     __tablename__ = "calendar_events"

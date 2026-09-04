@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Privacidade &middot; SindCON{% endblock %}
+{% block content %}
+<section class="data-card p-4">
+  <h1 class="page-title">Pol&iacute;tica de Privacidade</h1>
+  <p>O SindCON trata dados pessoais para gest&atilde;o condominial, controle operacional, auditoria, seguran&ccedil;a, check-in/check-out e documenta&ccedil;&atilde;o administrativa.</p>
+  <p>Dados faciais s&atilde;o tratados como dados pessoais sens&iacute;veis e dependem de consentimento espec&iacute;fico antes da captura da foto. O titular pode solicitar consulta, corre&ccedil;&atilde;o, revoga&ccedil;&atilde;o ou exclus&atilde;o pelo administrador autorizado do sistema.</p>
+  <p>Os cadastros faciais ficam no painel <strong>Terceiros &gt; Cadastros faciais</strong>, onde o administrador pode auditar consentimentos, consultar logs recentes e excluir dados faciais quando necess&aacute;rio.</p>
+  <p>Em produ&ccedil;&atilde;o, recomenda-se uso obrigat&oacute;rio de HTTPS, banco persistente, chave <code>FACIAL_DATA_KEY</code>, usu&aacute;rios administrativos individuais e rotina de backup.</p>
+</section>
+{% endblock %}

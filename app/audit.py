@@ -11,6 +11,8 @@ from .models import (
     AuditLog,
     AutomationRule,
     CalendarEvent,
+    FacialAccessLog,
+    FacialGuest,
     GenericTask,
     Incident,
     KnowledgeBase,
@@ -19,16 +21,21 @@ from .models import (
     MaintenanceMovement,
     PreventivePlan,
     Supplier,
+    ThirdPartyCheckIn,
+    ThirdPartyWorker,
     Unit,
     User,
     WebhookSubscription,
+    WasteRecord,
+    ThirdPartyCheckIn,
+    ThirdPartyWorker,
     WorkOrder,
     WorkOrderComment,
     WorkOrderHistory,
 )
 
 ADMIN_ROLES = {"superadmin", "sindico"}
-SENSITIVE_FIELDS = {"password_hash", "token_hash", "secret", "ai_analysis"}
+SENSITIVE_FIELDS = {"password_hash", "token_hash", "secret", "ai_analysis", "photo_protected"}
 AUDITED_TYPES = (
     ApiToken,
     Asset,
@@ -45,6 +52,9 @@ AUDITED_TYPES = (
     Unit,
     User,
     WebhookSubscription,
+    WasteRecord,
+    FacialAccessLog,
+    FacialGuest,
     WorkOrder,
     WorkOrderComment,
     WorkOrderHistory,
@@ -135,7 +145,7 @@ def object_label(obj):
 def object_module(obj):
     if isinstance(obj, WorkOrder):
         return "maintenance"
-    if isinstance(obj, (GenericTask, Incident, CalendarEvent, Supplier, Asset, KnowledgeBase, Location, Unit)):
+    if isinstance(obj, (GenericTask, Incident, CalendarEvent, Supplier, Asset, KnowledgeBase, Location, Unit, WasteRecord, ThirdPartyCheckIn, ThirdPartyWorker, FacialAccessLog, FacialGuest)):
         return "operations"
     if isinstance(obj, User):
         return "admin"

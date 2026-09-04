@@ -1,10 +1,14 @@
 import os
+import json
+import shutil
 from datetime import date, timedelta, datetime
+from pathlib import Path
 from uuid import uuid4
 import click
 from .extensions import db
 from .models import *
 from .automation.service import dispatch_webhooks, run_preventive_automation
+from .third_parties.facial_repository import upsert_facial_guest
 
 def register_commands(app):
     @app.cli.command("create-admin")
@@ -105,3 +109,45 @@ def register_commands(app):
     def dispatch_webhooks_command(limit):
         result = dispatch_webhooks(limit=limit)
         click.echo(f"{result['events']} eventos lidos, {result['delivered']} entregas, {result['failed']} falhas.")
+
+    @app.cli.command("backup-db")
+    @click.option("--output-dir", default=None, help="Pasta local para salvar backup quando usar SQLite.")
+    def backup_db(output_dir):
+        database_url = app.config["SQLALCHEMY_DATABASE_URI"]
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        if database_url.startswith("sqlite:///"):
+            db_path = Path(database_url.removeprefix("sqlite:///"))
+            target_dir = Path(output_dir or app.instance_path) / "backups"
+            target_dir.mkdir(parents=True, exist_ok=True)
+            target = target_dir / f"sindcon-backup-{timestamp}.db"
+            shutil.copy2(db_path, target)
+            click.echo(f"Backup SQLite criado em: {target}")
+            return
+        click.echo(
+            "Banco externo detectado. Configure backup automatico no provedor "
+            "(Render PostgreSQL) ou use pg_dump em um Cron Job com DATABASE_URL."
+        )
+
+    @app.cli.command("import-legacy-facial-json")
+    @click.argument("json_path", required=False)
+    def import_legacy_facial_json(json_path):
+        source = Path(json_path or (Path(app.instance_path) / "guest_checkin" / "db.json"))
+        if not source.exists():
+            raise click.ClickException(f"Arquivo legado nao encontrado: {source}")
+        data = json.loads(source.read_text(encoding="utf-8"))
+        imported = 0
+        for guest in data.get("guests", []):
+            upsert_facial_guest(
+                {
+                    "nome": guest.get("name"),
+                    "email": guest.get("email"),
+                    "cpf": guest.get("cpf"),
+                    "foto_base64": guest.get("photo"),
+                    "consent_accepted": True,
+                },
+                condominium_id=1,
+                ip_address="legacy-import",
+                user_agent="flask import-legacy-facial-json",
+            )
+            imported += 1
+        click.echo(f"{imported} cadastro(s) facial(is) importado(s) para o banco persistente.")

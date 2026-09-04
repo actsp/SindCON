@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% block title %}Terceiros &middot; SindCON{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="page-title mb-1">Terceiros</h1>
+    <p class="text-muted mb-0">Controle edit&aacute;vel de prestadores, hor&aacute;rios, servi&ccedil;os, empresas e dias de trabalho.</p>
+  </div>
+  <button class="btn btn-dark" type="submit" form="third-report-form">
+    <i class="bi bi-file-earmark-pdf"></i> Emitir relat&oacute;rio PDF
+  </button>
+</div>
+
+<section class="data-card p-3 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h2 class="h5 mb-1">Check-in de convidados terceirizados</h2>
+      <p class="text-muted mb-0">Envie o cadastro para visitantes recorrentes e acompanhe a libera&ccedil;&atilde;o facial pela portaria.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-primary" href="{{ url_for('third_parties.cadastrar_convidado_form') }}" target="_blank" rel="noopener">
+        <i class="bi bi-person-plus"></i> Novo cadastro facial
+      </a>
+      <a class="btn btn-outline-success" href="{{ guest_checkin_gate_url }}" target="_blank" rel="noopener">
+        <i class="bi bi-camera-video"></i> Portaria facial
+      </a>
+      <a class="btn btn-outline-dark" href="{{ url_for('third_parties.facial_admin') }}">
+        <i class="bi bi-person-bounding-box"></i> Gerenciar faciais
+      </a>
+    </div>
+  </div>
+  <div class="row g-3 mt-1">
+    <div class="col-lg-6">
+      <label class="form-label fw-semibold">Cadastro facial gen&eacute;rico no CheckIn_SindCON</label>
+      <input class="form-control" value="{{ guest_checkin_registration_url }}" readonly>
+    </div>
+    <div class="col-lg-6">
+      <label class="form-label fw-semibold">Portaria facial local</label>
+      <input class="form-control" value="{{ guest_checkin_gate_url }}" readonly>
+    </div>
+  </div>
+  <div class="row g-3 mt-1 align-items-end">
+    <div class="col-lg-4">
+      <label class="form-label fw-semibold" for="workerRegistrationSelect">Selecionar ID do prestador</label>
+      <select class="form-select" id="workerRegistrationSelect">
+        <option value="">Selecione</option>
+        {% for worker in rows %}
+        <option value="{{ checkin_registration_url(worker) }}">ID {{ worker.worker_code or worker.id }} - {{ worker.provider_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-6">
+      <label class="form-label fw-semibold" for="workerRegistrationLink">Link de Cadastro do prestador selecionado</label>
+      <input class="form-control" id="workerRegistrationLink" readonly placeholder="Selecione um prestador para gerar o link">
+    </div>
+    <div class="col-lg-2">
+      <a class="btn btn-outline-primary w-100 disabled" id="workerRegistrationOpen" href="#" target="_blank" rel="noopener">
+        <i class="bi bi-box-arrow-up-right"></i> Abrir
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="erp-table align-middle">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nome do Prestador</th>
+          <th>CPF</th>
+          <th>e-mail</th>
+          <th>Hora Entrada</th>
+          <th>Hora Sa&iacute;da</th>
+          <th>Servi&ccedil;o</th>
+          <th>Empresa Contratada</th>
+          <th>Observa&ccedil;&atilde;o</th>
+          <th>F&eacute;rias</th>
+          <th>Segunda-feira</th>
+          <th>Ter&ccedil;a-Feira</th>
+          <th>Quarta-feira</th>
+          <th>Quinta-feira</th>
+          <th>Sexta-Feira</th>
+          <th>S&aacute;bado</th>
+          <th>Domingo</th>
+          <th>A&ccedil;&otilde;es</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <td><input class="form-control form-control-sm" name="worker_code" value="{{ next_worker_code }}" placeholder="ID"></td>
+            <td><input class="form-control form-control-sm" name="provider_name" required placeholder="Novo prestador"></td>
+            <td><input class="form-control form-control-sm" name="cpf" placeholder="CPF"></td>
+            <td><input class="form-control form-control-sm" type="email" name="email" placeholder="email@exemplo.com"></td>
+            <td><input class="form-control form-control-sm" type="time" name="entry_time"></td>
+            <td><input class="form-control form-control-sm" type="time" name="exit_time"></td>
+            <td>
+              <select class="form-select form-select-sm" name="service_type">
+                {% for service_type in service_types %}
+                <option value="{{ service_type }}" {% if service_type == 'Outros' %}selected{% endif %}>{{ service_type }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <select class="form-select form-select-sm" name="supplier_id">
+                <option value="">Selecionar</option>
+                {% for supplier in suppliers %}
+                <option value="{{ supplier.id }}">{{ supplier.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input class="form-control form-control-sm" name="observation" placeholder="Observa&ccedil;&atilde;o"></td>
+            <td class="text-center"><input class="form-check-input" type="checkbox" name="ferias"></td>
+            {% for field in weekday_fields %}
+            <td class="text-center"><input class="form-check-input" type="checkbox" name="{{ field }}"></td>
+            {% endfor %}
+            <td><button class="btn btn-sm btn-primary" title="Adicionar"><i class="bi bi-plus"></i></button></td>
+          </form>
+        </tr>
+        {% for worker in rows %}
+        <tr>
+          <form method="post" action="{{ url_for('third_parties.update', worker_id=worker.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <td><input class="form-control form-control-sm" name="worker_code" value="{{ worker.worker_code or '' }}"></td>
+            <td><input class="form-control form-control-sm" name="provider_name" value="{{ worker.provider_name }}" required></td>
+            <td><input class="form-control form-control-sm" name="cpf" value="{{ worker.cpf or '' }}"></td>
+            <td><input class="form-control form-control-sm" type="email" name="email" value="{{ worker.email or '' }}"></td>
+            <td><input class="form-control form-control-sm" type="time" name="entry_time" value="{{ worker.entry_time.strftime('%H:%M') if worker.entry_time else '' }}"></td>
+            <td><input class="form-control form-control-sm" type="time" name="exit_time" value="{{ worker.exit_time.strftime('%H:%M') if worker.exit_time else '' }}"></td>
+            <td>
+              <select class="form-select form-select-sm" name="service_type">
+                {% for service_type in service_types %}
+                <option value="{{ service_type }}" {% if worker.service_type == service_type %}selected{% endif %}>{{ service_type }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <select class="form-select form-select-sm" name="supplier_id">
+                <option value="">Selecionar</option>
+                {% for supplier in suppliers %}
+                <option value="{{ supplier.id }}" {% if worker.supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input class="form-control form-control-sm" name="observation" value="{{ worker.observation or '' }}"></td>
+            <td class="text-center"><input class="form-check-input" type="checkbox" name="ferias" {% if worker.ferias %}checked{% endif %}></td>
+            {% for field in weekday_fields %}
+            <td class="text-center"><input class="form-check-input" type="checkbox" name="{{ field }}" {% if worker|attr(field) %}checked{% endif %}></td>
+            {% endfor %}
+            <td>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary" title="Salvar"><i class="bi bi-check2"></i></button>
+                <a class="btn btn-sm btn-outline-success" href="{{ url_for('third_parties.download_qrcode', worker_id=worker.id) }}" title="Baixar QR Code">
+                  <i class="bi bi-qr-code"></i>
+                </a>
+                <a class="btn btn-sm btn-outline-secondary" href="{{ checkin_registration_url(worker) }}" target="_blank" rel="noopener" title="Link de Cadastro">
+                  <i class="bi bi-person-bounding-box"></i>
+                </a>
+                <button class="btn btn-sm btn-outline-danger" title="Excluir" formmethod="post" formaction="{{ url_for('third_parties.delete', worker_id=worker.id) }}" formnovalidate onclick="return confirm('Excluir este terceiro?');"><i class="bi bi-trash"></i></button>
+              </div>
+            </td>
+          </form>
+        </tr>
+        {% else %}
+        <tr><td colspan="18" class="text-center p-4 text-muted">Nenhum terceiro cadastrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<section class="third-monitor mt-4" data-auto-refresh-url="{{ request.full_path }}" data-auto-refresh-ms="10000">
+  <div class="third-monitor-hero">
+    <div>
+      <p class="third-monitor-eyebrow">Controle em tempo real</p>
+      <h2>Quem est&aacute; trabalhando?</h2>
+      <p>Confira prestadores trabalhando, ausentes ou finalizados na data selecionada, com toler&acirc;ncia CLT de {{ monitoring.tolerance_minutes }} minutos por registro.</p>
+      <small class="text-white-50" data-monitor-refresh-status>Atualiza&ccedil;&atilde;o autom&aacute;tica ativa.</small>
+    </div>
+    <form class="third-monitor-filter" method="get">
+      <label>Condom&iacute;nio
+        <select name="condominium_id" onchange="this.form.submit()">
+          {% for condominium in condominiums %}
+          <option value="{{ condominium.id }}" {% if condominium.id == selected_condominium_id %}selected{% endif %}>{{ condominium.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Data
+        <input type="date" name="work_date" value="{{ work_date }}" onchange="this.form.submit()">
+      </label>
+    </form>
+    <div class="third-monitor-stats">
+      <div><i class="bi bi-people-fill"></i><strong>{{ monitoring.total_workers }}</strong><span>Prestadores</span></div>
+      <div><i class="bi bi-building"></i><strong>{{ monitoring.locations }}</strong><span>Empresas</span></div>
+      <div><i class="bi bi-person-check-fill"></i><strong>{{ monitoring.open|length }}</strong><span>Trabalhando</span></div>
+      <div><i class="bi bi-box-arrow-right"></i><strong>{{ monitoring.checked_out|length }}</strong><span>Finalizados</span></div>
+      <div><i class="bi bi-calendar-week"></i><strong>{{ monitoring.weekday_label }}</strong><span>Dia da semana filtrado</span></div>
+      <div><i class="bi bi-clock"></i><strong>{{ monitoring.reference_time }}</strong><span>Hor&aacute;rio de refer&ecirc;ncia</span></div>
+    </div>
+  </div>
+
+  <div class="third-monitor-body">
+    <form id="third-report-form" class="third-report-form" method="get" action="{{ url_for('third_parties.report_pdf') }}" target="_blank" rel="noopener">
+      <input type="hidden" name="condominium_id" value="{{ selected_condominium_id }}">
+      <input type="hidden" name="work_date" value="{{ work_date }}">
+      <div class="third-report-actions">
+        <div>
+          <strong>Relat&oacute;rio PDF dos terceiros</strong>
+          <span>Revise aus&ecirc;ncias antes de exportar ou imprimir.</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-light btn-sm" type="submit">
+            <i class="bi bi-file-earmark-pdf"></i> Exportar PDF
+          </button>
+          <button class="btn btn-outline-light btn-sm" type="submit">
+            <i class="bi bi-printer"></i> Imprimir relat&oacute;rio
+          </button>
+        </div>
+      </div>
+
+      <div class="third-monitor-tabs">
+        <span class="active">Hoje/Data</span>
+        <span>{{ monitoring.weekday_label }}</span>
+      </div>
+
+      <div class="third-monitor-grid">
+        <section>
+          <h3>Prestadores trabalhando hoje - Check-In aberto <span>({{ monitoring.open|length }})</span></h3>
+          {% for item in monitoring.open %}
+          <article class="third-worker-card is-working">
+            <div class="third-avatar">{{ item.name[:1] }}</div>
+            <div class="third-worker-main">
+              <strong>{{ item.name }}</strong>
+              <span>{{ item.service }} - {{ item.company }}</span>
+              <small>Agenda: {{ item.scheduled_entry }} - {{ item.scheduled_exit }}</small>
+            </div>
+            <div class="third-worker-time">
+              <strong>{{ item.check_in }} - aberto</strong>
+              <span>{% if item.checkout_overdue %}Sa&iacute;da pendente{% else %}Check-In aberto{% endif %}</span>
+              {% if item.observation %}
+              <small>{{ item.observation }}</small>
+              {% endif %}
+            </div>
+          </article>
+          {% else %}
+          <div class="third-empty">Nenhum prestador com Check-In aberto.</div>
+          {% endfor %}
+        </section>
+
+        <section>
+          <h3>Prestadores que ainda n&atilde;o fizeram Check-In <span>({{ monitoring.not_arrived|length }})</span></h3>
+          {% for item in monitoring.not_arrived %}
+          <article class="third-worker-card {% if item.ferias %}is-vacation{% endif %}">
+            <div class="third-avatar {% if item.ferias %}vacation{% else %}muted{% endif %}">{{ item.name[:1] }}</div>
+            <div class="third-worker-main">
+              <strong>{{ item.name }}</strong>
+              <span>{{ item.service }} - {{ item.company }}</span>
+              <small>Agenda: {{ item.scheduled_entry }} - {{ item.scheduled_exit }}</small>
+            </div>
+            <div class="third-worker-time {% if item.ferias %}vacation{% else %}late{% endif %}">
+              {% if item.ferias %}
+              <strong>Em F&eacute;rias</strong>
+              <span>F&eacute;rias cadastradas</span>
+              <input type="hidden" name="status_{{ item.worker_id }}" value="Em Ferias">
+              {% else %}
+              <strong>N&atilde;o chegou</strong>
+              <label>Status no PDF
+                <select class="form-select form-select-sm" name="status_{{ item.worker_id }}">
+                  <option value="Ausencia/Falta" selected>Aus&ecirc;ncia/Falta</option>
+                  <option value="Em Ferias">Em F&eacute;rias</option>
+                </select>
+              </label>
+              {% endif %}
+            </div>
+          </article>
+          {% else %}
+          <div class="third-empty">Todos os prestadores da data t&ecirc;m registro.</div>
+          {% endfor %}
+        </section>
+
+        <section>
+          <h3>Prestadores que j&aacute; fizeram Check-Out <span>({{ monitoring.checked_out|length }})</span></h3>
+          {% for item in monitoring.checked_out %}
+          <article class="third-worker-card">
+            <div class="third-avatar done">{{ item.name[:1] }}</div>
+            <div class="third-worker-main">
+              <strong>{{ item.name }}</strong>
+              <span>{{ item.service }} - {{ item.company }}</span>
+              <small>Agenda: {{ item.scheduled_entry }} - {{ item.scheduled_exit }}</small>
+            </div>
+            <div class="third-worker-time done">
+              <strong>{{ item.check_in }} - {{ item.check_out }}</strong>
+              <span>Check-Out realizado</span>
+              {% if item.observation %}
+              <small>{{ item.observation }}</small>
+              {% endif %}
+            </div>
+          </article>
+          {% else %}
+          <div class="third-empty">Nenhum Check-Out registrado para a data.</div>
+          {% endfor %}
+        </section>
+      </div>
+    </form>
+  </div>
+</section>
+<script>
+  (function () {
+    const select = document.getElementById("workerRegistrationSelect");
+    const input = document.getElementById("workerRegistrationLink");
+    const openLink = document.getElementById("workerRegistrationOpen");
+    if (!select || !input || !openLink) return;
+    select.addEventListener("change", function () {
+      const url = select.value || "";
+      input.value = url;
+      openLink.href = url || "#";
+      openLink.classList.toggle("disabled", !url);
+    });
+  })();
+
+  (function () {
+    let refreshing = false;
+    let timer = null;
+
+    function currentMonitor() {
+      return document.querySelector(".third-monitor[data-auto-refresh-url]");
+    }
+
+    function statusElement() {
+      return document.querySelector("[data-monitor-refresh-status]");
+    }
+
+    function refreshUrl(monitor) {
+      const url = new URL(monitor.dataset.autoRefreshUrl || window.location.href, window.location.origin);
+      url.searchParams.set("_monitor_refresh", String(Date.now()));
+      return url.toString();
+    }
+
+    async function refreshMonitor() {
+      const monitor = currentMonitor();
+      if (!monitor || refreshing || document.hidden) return;
+      refreshing = true;
+      try {
+        const response = await fetch(refreshUrl(monitor), {
+          headers: { "X-Requested-With": "fetch", "Cache-Control": "no-cache" },
+          credentials: "same-origin",
+        });
+        if (!response.ok) throw new Error("Falha ao atualizar painel.");
+        const html = await response.text();
+        const parser = new DOMParser();
+        const nextDocument = parser.parseFromString(html, "text/html");
+        const nextMonitor = nextDocument.querySelector(".third-monitor");
+        if (!nextMonitor) throw new Error("Painel atualizado nao encontrado.");
+        monitor.replaceWith(nextMonitor);
+        const status = statusElement();
+        if (status) {
+          status.textContent = "Atualizado automaticamente agora.";
+        }
+      } catch (error) {
+        const status = statusElement();
+        if (status) {
+          status.textContent = "Nao foi possivel atualizar automaticamente. A proxima tentativa sera feita em instantes.";
+        }
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    function schedule() {
+      const monitor = currentMonitor();
+      if (!monitor) return;
+      const interval = Number(monitor.dataset.autoRefreshMs || 10000);
+      window.clearInterval(timer);
+      timer = window.setInterval(refreshMonitor, Math.max(5000, interval));
+    }
+
+    schedule();
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshMonitor();
+    });
+  })();
+</script>
+{% endblock %}

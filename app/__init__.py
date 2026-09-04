@@ -1,5 +1,6 @@
 from pathlib import Path
-from flask import Flask, jsonify
+from flask import Flask, jsonify, redirect, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config import BaseConfig
 from .extensions import db, migrate, login_manager, csrf, openapi
 from .version import get_version
@@ -7,9 +8,12 @@ from .version import get_version
 def create_app(config_object=BaseConfig):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_object)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    Path(app.config["DOCUMENTS_STORAGE_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    Path(app.config["DOCUMENTS_THUMBNAIL_FOLDER"]).mkdir(parents=True, exist_ok=True)
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -28,6 +32,11 @@ def create_app(config_object=BaseConfig):
     def load_user(user_id):
         return db.session.get(User, int(user_id))
 
+    @app.before_request
+    def enforce_https():
+        if app.config.get("FORCE_HTTPS") and request.headers.get("X-Forwarded-Proto", request.scheme) != "https":
+            return redirect(request.url.replace("http://", "https://", 1), code=301)
+
     from .auth.routes import auth_bp
     from .main.routes import main_bp
     from .maintenance.routes import maintenance_bp
@@ -35,6 +44,9 @@ def create_app(config_object=BaseConfig):
     from .operations.routes import operations_bp
     from .ai.routes import ai_bp
     from .leitor_ocr.routes import leitor_ocr_bp
+    from .documents.routes import documents_bp
+    from .third_parties.routes import third_parties_bp
+    from .waste_management.routes import waste_management_bp
     from .admin.routes import admin_bp
     from .api.routes import blp as api_blp
 
@@ -45,6 +57,9 @@ def create_app(config_object=BaseConfig):
     app.register_blueprint(operations_bp, url_prefix="/operacoes")
     app.register_blueprint(ai_bp, url_prefix="/ia")
     app.register_blueprint(leitor_ocr_bp, url_prefix="/leitor-ocr")
+    app.register_blueprint(documents_bp, url_prefix="/documentos")
+    app.register_blueprint(third_parties_bp, url_prefix="/terceiros")
+    app.register_blueprint(waste_management_bp, url_prefix="/gestao-residuos")
     app.register_blueprint(admin_bp)
     openapi.register_blueprint(api_blp)
     csrf.exempt(api_blp)
@@ -66,6 +81,12 @@ def create_app(config_object=BaseConfig):
     @app.get("/api/health")
     def health():
         return jsonify(status="ok", application="SindCON", version=get_version(), feature="Animated Bottom Tab Bar")
+
+    @app.get("/privacidade")
+    def privacy_policy():
+        from flask import render_template
+
+        return render_template("privacy.html")
 
     from .cli import register_commands
     register_commands(app)

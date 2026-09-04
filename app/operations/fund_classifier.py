@@ -217,6 +217,12 @@ def aplicar_saldo_pos_compra(tasks, classifications, saldos_fundos):
             classification["Saldo_Fundo_Pos_Compra_Status"] = "indisponivel"
             continue
 
+        classification["Saldo_Fundo"] = formatar_valor_brasileiro(current_balance)
+        if task.status == "comprado":
+            classification["Saldo_Fundo_Pos_Compra"] = formatar_valor_brasileiro(current_balance)
+            classification["Saldo_Fundo_Pos_Compra_Status"] = "compra_aplicada"
+            continue
+
         post_purchase_balance = current_balance - estimated_value
         classification["Saldo_Fundo"] = formatar_valor_brasileiro(current_balance)
         classification["Saldo_Fundo_Pos_Compra"] = formatar_valor_brasileiro(post_purchase_balance)

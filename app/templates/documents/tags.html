@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}TAGs de Documentos · SindCON{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="page-title mb-1">TAGs de documentos</h1>
+    <p class="text-muted mb-0">Quantificacao SEO por frequencia de uso e documentos associados.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('documents.index') }}"><i class="bi bi-arrow-left"></i> Voltar</a>
+</div>
+
+<section class="data-card p-4 mb-4 seo-index">
+  <ul class="seo-tag-cloud documents-tag-cloud">
+    {% for item in tag_index %}
+    <li data-weight="{{ item.weight }}">
+      <a href="{{ url_for('documents.index', tag=item.tag) }}">{{ item.tag }}</a>
+      <span>{{ item.file_count }}</span>
+    </li>
+    {% else %}
+    <li class="text-muted">Nenhuma TAG cadastrada.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<div class="data-card">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        <th>TAG</th>
+        <th>Qtd.</th>
+        <th>Peso SEO</th>
+        <th>Documentos</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in tag_index %}
+      <tr>
+        <td><strong>{{ item.tag }}</strong></td>
+        <td>{{ item.file_count }}</td>
+        <td>{{ item.weight }}</td>
+        <td>
+          {% for document in item.documents %}
+          <a class="badge text-bg-light text-decoration-none" href="{{ url_for('documents.detail', document_id=document.id) }}">{{ document.display_name }}</a>
+          {% endfor %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="text-center p-5 text-muted">Nenhuma TAG encontrada.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

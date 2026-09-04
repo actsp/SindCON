@@ -23,6 +23,9 @@
   <table class="erp-table">
     <thead>
       <tr>
+        {% if module == 'compra' %}
+        <th>CHK</th>
+        {% endif %}
         <th>Titulo</th>
         <th>Prioridade</th>
         <th>Status</th>
@@ -45,9 +48,18 @@
       {% set quote = purchase_quotes.get(x.id) if module == 'compra' else None %}
       {% set fund = purchase_funds.get(x.id) if module == 'compra' else None %}
       <tr data-purchase-row="{{ x.id }}">
+        {% if module == 'compra' %}
+        <td>
+          <form method="post" action="{{ url_for('operations.mark_purchase_bought', task_id=x.id) }}" class="purchase-check-form" data-purchase-id="{{ x.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="checked" value="{% if x.status == 'comprado' %}1{% else %}0{% endif %}">
+            <input class="form-check-input purchase-check-input" type="checkbox" title="Marcar/desmarcar comprado" {% if x.status == 'comprado' %}checked{% endif %}>
+          </form>
+        </td>
+        {% endif %}
         <td><strong>{{ x.title }}</strong><br><small>{{ x.description or '' }}</small></td>
         <td><span class="badge text-bg-light">{{ x.priority }}</span></td>
-        <td>{{ x.status }}</td>
+        <td data-purchase-status>{% if x.status == 'comprado' %}Comprado{% elif x.status == 'em_cotacao' %}Em cotação{% else %}{{ x.status }}{% endif %}</td>
         <td>{{ x.category or '-' }}</td>
         <td>{{ x.due_date or 'Nao definida' }}</td>
         <td>
@@ -127,7 +139,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="{% if module == 'compra' %}13{% else %}7{% endif %}" class="text-center p-5 text-muted">Nenhum registro encontrado.</td></tr>
+      <tr><td colspan="{% if module == 'compra' %}14{% else %}7{% endif %}" class="text-center p-5 text-muted">Nenhum registro encontrado.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -138,7 +150,7 @@
   <div class="d-flex justify-content-between align-items-center mb-2">
     <div>
       <h2 class="h5 mb-1">Contas e fundos reconhecidos</h2>
-      <p class="text-muted mb-0">Dados salvos pelo Leitor_OCR em Contas_e_Fundos.db.</p>
+      <p class="text-muted mb-0">Dados atualizados em Contas_e_Fundos.db.</p>
     </div>
   </div>
   <div class="data-card">
@@ -148,8 +160,9 @@
           <th>Arquivo OCR</th>
           <th>Variavel</th>
           <th>Texto reconhecido</th>
-          <th>Valor reconhecido</th>
-          <th>Criado em</th>
+          <th>Saldo atual</th>
+          <th>Atualizado em</th>
+          <th>Ajuste admin</th>
         </tr>
       </thead>
       <tbody>
@@ -158,11 +171,27 @@
           <td>{{ item.arquivo_origem }}</td>
           <td><code>{{ item.variavel }}</code></td>
           <td>{{ item.texto_reconhecido }}</td>
-          <td>{{ item.valor_reconhecido }}</td>
+          <td>
+            <strong>{{ item.saldo_atualizado }}</strong>
+            {% if item.saldo_foi_atualizado %}
+            <small class="text-muted d-block">OCR: {{ item.valor_original }}</small>
+            {% endif %}
+          </td>
           <td>{{ item.criado_em }}</td>
+          <td>
+            {% if current_user.role in ['admin', 'administrador', 'sindico'] %}
+            <form method="post" action="{{ url_for('operations.update_fund_balance', variavel=item.variavel) }}" class="d-flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input class="form-control form-control-sm" name="valor_reconhecido" value="{{ item.saldo_atualizado }}" aria-label="Novo saldo do fundo">
+              <button class="btn btn-sm btn-outline-secondary" title="Atualizar saldo"><i class="bi bi-check2"></i></button>
+            </form>
+            {% else %}
+            <span class="text-muted">Restrito</span>
+            {% endif %}
+          </td>
         </tr>
         {% else %}
-        <tr><td colspan="5" class="text-center p-4 text-muted">Nenhum grupo de saldo reconhecido pelo Leitor_OCR.</td></tr>
+        <tr><td colspan="6" class="text-center p-4 text-muted">Nenhum grupo de saldo reconhecido pelo Leitor_OCR.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -183,7 +212,7 @@
         <label class="full">Titulo *<input name="title" required class="form-control" value="{{ x.title }}"></label>
         <label class="full">Descricao<textarea name="description" class="form-control">{{ x.description or '' }}</textarea></label>
         <label>Prioridade<select name="priority" class="form-select"><option value="baixa" {% if x.priority=='baixa' %}selected{% endif %}>baixa</option><option value="media" {% if x.priority=='media' %}selected{% endif %}>media</option><option value="alta" {% if x.priority=='alta' %}selected{% endif %}>alta</option><option value="urgente" {% if x.priority=='urgente' %}selected{% endif %}>urgente</option></select></label>
-        <label>Status<select name="status" class="form-select"><option value="aberta" {% if x.status=='aberta' %}selected{% endif %}>aberta</option><option value="solicitado" {% if x.status=='solicitado' %}selected{% endif %}>solicitado</option><option value="aprovado" {% if x.status=='aprovado' %}selected{% endif %}>aprovado</option><option value="em_andamento" {% if x.status=='em_andamento' %}selected{% endif %}>em_andamento</option><option value="concluida" {% if x.status=='concluida' %}selected{% endif %}>concluida</option></select></label>
+        <label>Status<select name="status" class="form-select"><option value="aberta" {% if x.status=='aberta' %}selected{% endif %}>aberta</option><option value="solicitado" {% if x.status=='solicitado' %}selected{% endif %}>solicitado</option>{% if module=='compra' %}<option value="em_cotacao" {% if x.status=='em_cotacao' %}selected{% endif %}>Em cotação</option>{% endif %}<option value="aprovado" {% if x.status=='aprovado' %}selected{% endif %}>aprovado</option><option value="em_andamento" {% if x.status=='em_andamento' %}selected{% endif %}>em_andamento</option><option value="comprado" {% if x.status=='comprado' %}selected{% endif %}>comprado</option><option value="concluida" {% if x.status=='concluida' %}selected{% endif %}>concluida</option></select></label>
         <label>Origem<input name="origin" class="form-control" value="{{ x.origin or '' }}"></label>
         <label>Categoria<input name="category" class="form-control" value="{{ x.category or '' }}"></label>
         <label>Prazo<input type="date" name="due_date" class="form-control" value="{{ x.due_date.isoformat() if x.due_date else '' }}"></label>
@@ -211,7 +240,7 @@
         <label class="full">Titulo *<input name="title" required class="form-control"></label>
         <label class="full">Descricao<textarea name="description" class="form-control"></textarea></label>
         <label>Prioridade<select name="priority" class="form-select"><option>baixa</option><option selected>media</option><option>alta</option><option>urgente</option></select></label>
-        <label>Status<select name="status" class="form-select"><option>aberta</option><option>solicitado</option><option>aprovado</option><option>em_andamento</option><option>concluida</option></select></label>
+        <label>Status<select name="status" class="form-select"><option>aberta</option><option>solicitado</option>{% if module=='compra' %}<option value="em_cotacao">Em cotação</option>{% endif %}<option>aprovado</option><option>em_andamento</option><option>comprado</option><option>concluida</option></select></label>
         <label>Origem<input name="origin" class="form-control"></label>
         <label>Categoria<input name="category" class="form-control"></label>
         <label>Prazo<input type="date" name="due_date" class="form-control"></label>

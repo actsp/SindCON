@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Gest&atilde;o de Res&iacute;duos &middot; SindCON{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="page-title mb-1">Gest&atilde;o de Res&iacute;duos</h1>
+    <p class="text-muted mb-0">Cadastro e acompanhamento de res&iacute;duos por finalidade, quantidade e condom&iacute;nio.</p>
+  </div>
+</div>
+
+<section class="data-card p-3 mb-4">
+  <h2 class="h5">Novo registro</h2>
+  <form method="post" class="row g-3 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-lg-4">
+      <label class="form-label fw-semibold" for="description">Descri&ccedil;&atilde;o</label>
+      <input class="form-control" id="description" name="description" required placeholder="Novo registro">
+    </div>
+    <div class="col-lg-2">
+      <label class="form-label fw-semibold" for="quantity">QTD</label>
+      <input class="form-control" id="quantity" name="quantity" type="number" step="0.01" min="0" value="0">
+    </div>
+    <div class="col-lg-3">
+      <label class="form-label fw-semibold" for="purpose_origin">Finalidade Origem</label>
+      <input class="form-control" id="purpose_origin" name="purpose_origin" placeholder="Finalidade ou origem">
+    </div>
+    <div class="col-lg-2">
+      <label class="form-label fw-semibold" for="condominium_id">Condom&iacute;nio</label>
+      <select class="form-select" id="condominium_id" name="condominium_id">
+        {% for condominium in condominiums %}
+        <option value="{{ condominium.id }}" {% if condominium.id == current_condominium_id %}selected{% endif %}>{{ condominium.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-1">
+      <button class="btn btn-primary w-100" title="Adicionar"><i class="bi bi-plus"></i></button>
+    </div>
+  </form>
+</section>
+
+<section class="waste-monitor mb-4">
+  <div class="waste-monitor-hero">
+    <div>
+      <p class="waste-monitor-eyebrow">Controle filtrado</p>
+      <h2>Res&iacute;duos por condom&iacute;nio</h2>
+      <p>Confira descri&ccedil;&otilde;es, quantidades e finalidades do condom&iacute;nio selecionado.</p>
+    </div>
+    <form class="waste-monitor-filter" method="get" id="wasteFilterForm">
+      <label>Filtrar por condom&iacute;nio
+        <select id="filter_condominium_id" name="condominium_id" onchange="this.form.submit()">
+          {% for condominium in condominiums %}
+          <option value="{{ condominium.id }}" {% if condominium.id == selected_condominium_id %}selected{% endif %}>{{ condominium.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Data inicial
+        <input type="date" name="date_from" value="{{ date_from }}" onchange="this.form.submit()">
+      </label>
+      <label>Data final
+        <input type="date" name="date_to" value="{{ date_to }}" onchange="this.form.submit()">
+      </label>
+    </form>
+    <div class="waste-monitor-stats">
+      <div><i class="bi bi-building"></i><strong>{{ selected_condominium.name }}</strong><span>Condom&iacute;nio</span></div>
+      <div><i class="bi bi-recycle"></i><strong>{{ filtered_rows|length }}</strong><span>Registros filtrados</span></div>
+      <div><i class="bi bi-box-seam"></i><strong>{{ total_quantity }}</strong><span>Quantidade total</span></div>
+    </div>
+  </div>
+
+  <div class="waste-monitor-body">
+    <div class="waste-report-actions">
+      <div>
+        <strong>Lista filtrada de res&iacute;duos</strong>
+        <span>Dados exibidos conforme o condom&iacute;nio selecionado acima.</span>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-light btn-sm" href="{{ url_for('waste_management.report_pdf', condominium_id=selected_condominium_id, date_from=date_from, date_to=date_to) }}" target="_blank" rel="noopener">
+          <i class="bi bi-file-earmark-pdf"></i> Exportar PDF
+        </a>
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('waste_management.report_pdf', condominium_id=selected_condominium_id, date_from=date_from, date_to=date_to) }}" target="_blank" rel="noopener">
+          <i class="bi bi-printer"></i> Imprimir relat&oacute;rio
+        </a>
+      </div>
+    </div>
+    <ul class="nav nav-tabs waste-monitor-tabs" id="wasteTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="waste-list-tab" data-bs-toggle="tab" data-bs-target="#waste-list-pane" type="button" role="tab" aria-controls="waste-list-pane" aria-selected="true">
+          BASE DADOS &amp; FILTRO
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="circular-transfer-tab" data-bs-toggle="tab" data-bs-target="#circular-transfer-pane" type="button" role="tab" aria-controls="circular-transfer-pane" aria-selected="false">
+          REPASSE CIRCULAR
+        </button>
+      </li>
+    </ul>
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="waste-list-pane" role="tabpanel" aria-labelledby="waste-list-tab" tabindex="0">
+        <div class="waste-list-wrap">
+          <div class="table-responsive">
+            <table class="erp-table align-middle waste-filtered-table">
+              <thead>
+                <tr>
+                  <th>Descri&ccedil;&atilde;o</th>
+                  <th>QTD</th>
+                  <th>Finalidade</th>
+                  <th>Hist&oacute;rico</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for record in filtered_rows %}
+                <tr>
+                  <td>{{ record.description }}</td>
+                  <td>{{ format_quantity(record.quantity) }}</td>
+                  <td>{{ record.purpose_origin or '-' }}</td>
+                  <td class="small text-muted">{{ record.history or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center p-4 text-muted">Nenhum registro de res&iacute;duo para o condom&iacute;nio selecionado.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="tab-pane fade" id="circular-transfer-pane" role="tabpanel" aria-labelledby="circular-transfer-tab" tabindex="0">
+        <div class="data-card p-3 my-3">
+          <h3 class="h6 text-uppercase text-muted">Novo REPASSE CIRCULAR</h3>
+          <form method="post" action="{{ url_for('waste_management.create_transfer', condominium_id=selected_condominium_id, date_from=date_from, date_to=date_to) }}" class="row g-3 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-lg-3">
+              <label class="form-label fw-semibold" for="source_record_id">Descri&ccedil;&atilde;o / saldo origem</label>
+              <select class="form-select" id="source_record_id" name="source_record_id" required>
+                {% for record in filtered_rows %}
+                <option value="{{ record.id }}">{{ record.description }} - {{ format_quantity(record.quantity) }} ({{ record.condominium.name }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-lg-2">
+              <label class="form-label fw-semibold" for="transfer_quantity">QTD</label>
+              <input class="form-control" id="transfer_quantity" name="transfer_quantity" type="number" step="0.01" min="0.01" value="0.00" required>
+            </div>
+            <div class="col-lg-3">
+              <label class="form-label fw-semibold" for="purpose_destination">Finalidade Destino</label>
+              <input class="form-control" id="purpose_destination" name="purpose_destination" placeholder="Destino ou finalidade do repasse">
+            </div>
+            <div class="col-lg-2">
+              <label class="form-label fw-semibold" for="destination_condominium_id">Condom&iacute;nio destino</label>
+              <select class="form-select" id="destination_condominium_id" name="destination_condominium_id" required>
+                {% for condominium in condominiums %}
+                <option value="{{ condominium.id }}">{{ condominium.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-lg-1">
+              <label class="form-label fw-semibold">Data</label>
+              <input class="form-control" value="{{ current_date }}" readonly>
+            </div>
+            <div class="col-lg-1">
+              <label class="form-label fw-semibold">Hora</label>
+              <input class="form-control" value="{{ current_time }}" readonly>
+            </div>
+            <div class="col-12">
+              <button class="btn btn-success" {% if not filtered_rows %}disabled{% endif %}>
+                <i class="bi bi-arrow-left-right"></i> Confirmar repasse e debitar QTD
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="waste-list-wrap">
+          <div class="table-responsive">
+            <table class="erp-table align-middle waste-filtered-table">
+              <thead>
+                <tr>
+                  <th>Descri&ccedil;&atilde;o</th>
+                  <th>QTD</th>
+                  <th>Finalidade Destino</th>
+                  <th>Condom&iacute;nio</th>
+                  <th>Data</th>
+                  <th>Hora</th>
+                  <th>Status</th>
+                  <th>Hist&oacute;rico</th>
+                  <th>A&ccedil;&otilde;es</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for transfer in transfer_rows %}
+                <tr>
+                  <td>{{ transfer.description }}</td>
+                  <td>{{ format_quantity(transfer.quantity) }}</td>
+                  <td>{{ transfer.purpose_destination or '-' }}</td>
+                  <td>{{ transfer.destination_condominium.name }}</td>
+                  <td>{{ transfer.transfer_date.strftime('%d/%m/%Y') }}</td>
+                  <td>{{ transfer.transfer_time.strftime('%H:%M:%S') }}</td>
+                  <td>
+                    <span class="badge {% if transfer.status == 'cancelado' %}text-bg-secondary{% else %}text-bg-success{% endif %}">{{ transfer.status }}</span>
+                  </td>
+                  <td class="small text-muted">{{ transfer.history or '-' }}</td>
+                  <td>
+                    {% if transfer.status != 'cancelado' %}
+                    <form method="post" action="{{ url_for('waste_management.cancel_transfer', transfer_id=transfer.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-sm btn-outline-warning" onclick="return confirm('Cancelar este repasse e devolver a QTD ao registro original?');">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                      </button>
+                    </form>
+                    {% else %}
+                    -
+                    {% endif %}
+                  </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center p-4 text-muted">Nenhum REPASSE CIRCULAR registrado no per&iacute;odo filtrado.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mt-4">
+  <h2 class="h5">Edi&ccedil;&atilde;o dos registros</h2>
+  <div class="data-card">
+    <div class="table-responsive">
+      <table class="erp-table align-middle">
+        <thead>
+          <tr>
+            <th>Descri&ccedil;&atilde;o</th>
+            <th>QTD</th>
+            <th>Finalidade Origem</th>
+            <th>Condom&iacute;nio</th>
+            <th>Hist&oacute;rico</th>
+            <th>A&ccedil;&otilde;es</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in filtered_rows %}
+          <tr>
+            <form method="post" action="{{ url_for('waste_management.update', record_id=record.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <td><input class="form-control form-control-sm" name="description" value="{{ record.description }}" required></td>
+              <td><input class="form-control form-control-sm" name="quantity" type="number" step="0.01" min="0" value="{{ record.quantity or 0 }}"></td>
+              <td><input class="form-control form-control-sm" name="purpose_origin" value="{{ record.purpose_origin or '' }}"></td>
+              <td>
+                <select class="form-select form-select-sm" name="condominium_id">
+                  {% for condominium in condominiums %}
+                  <option value="{{ condominium.id }}" {% if record.condominium_id == condominium.id %}selected{% endif %}>{{ condominium.name }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td class="small text-muted">{{ record.history or '-' }}</td>
+              <td>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-sm btn-outline-primary" title="Salvar"><i class="bi bi-check2"></i></button>
+                  <button class="btn btn-sm btn-outline-danger" title="Excluir" formmethod="post" formaction="{{ url_for('waste_management.delete', record_id=record.id) }}" formnovalidate onclick="return confirm('Excluir este registro de res&iacute;duo?');"><i class="bi bi-trash"></i></button>
+                </div>
+              </td>
+            </form>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center p-4 text-muted">Nenhum registro filtrado para edi&ccedil;&atilde;o.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

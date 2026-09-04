@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro Facial &middot; SindCON</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/guest-registration.css') }}">
+</head>
+<body>
+  <main class="guest-shell">
+    <section class="guest-hero">
+      <div>
+        <p class="eyebrow">SindCON</p>
+        <h1>Cadastro facial de visitante/prestador</h1>
+        <p>Informe seus dados e salve uma foto frontal para libera&ccedil;&atilde;o posterior no CheckIn_SindCON.</p>
+      </div>
+    </section>
+
+    <section class="guest-card" data-register-url="{{ register_url }}">
+      <form id="guest-registration-form" class="guest-form">
+        <div class="form-header">
+          <span class="brand-mark">SC</span>
+          <div>
+            <h2>Dados do cadastro</h2>
+            <p>Use o mesmo e-mail e CPF informado ao condom&iacute;nio.</p>
+          </div>
+        </div>
+
+        <label>Nome
+          <input name="nome" autocomplete="name" required minlength="3" placeholder="Nome completo">
+        </label>
+
+        <label>e-mail
+          <input name="email" type="email" autocomplete="email" required placeholder="visitante@example.com">
+        </label>
+
+        <label>CPF
+          <input name="cpf" inputmode="numeric" autocomplete="off" required placeholder="000.000.000-00">
+        </label>
+
+        <div class="photo-box">
+          <video id="guest-video" playsinline muted></video>
+          <img id="guest-preview" alt="Foto capturada" hidden>
+          <canvas id="guest-canvas" hidden></canvas>
+        </div>
+
+        <div class="actions">
+          <button id="guest-start-camera" type="button">Iniciar c&acirc;mera</button>
+          <button id="guest-capture-photo" type="button" class="secondary" disabled>Capturar foto</button>
+          <button id="guest-upload-button" type="button" class="secondary">Enviar foto</button>
+          <input id="guest-photo-file" type="file" accept="image/*" capture="user" hidden>
+        </div>
+
+        <label class="consent-check">
+          <input name="consent_accepted" type="checkbox" value="1" required>
+          <span>Li e aceito o termo LGPD para cadastro facial.</span>
+        </label>
+        <a class="policy-link" href="{{ url_for('third_parties.termo_lgpd_facial') }}" target="_blank" rel="noopener">Abrir termo LGPD em PDF</a>
+
+        <div class="progress" id="guest-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="guest-progress-bar"></div>
+        </div>
+        <div id="guest-progress-label" class="progress-label">0% - aguardando cadastro.</div>
+
+        <button id="guest-submit" class="submit" type="submit">Salvar cadastro facial</button>
+        <p id="guest-status" class="status">Aguardando dados e foto.</p>
+      </form>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/guest-registration.js') }}"></script>
+</body>
+</html>

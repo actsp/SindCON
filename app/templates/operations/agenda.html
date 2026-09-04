@@ -1,38 +1,115 @@
 {% extends "base.html" %}
+{% block title %}Agenda &middot; SindCON{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between">
-  <div>
-    <h1 class="page-title">Agenda</h1>
-    <p class="text-muted">Eventos, vistorias, visitas e compromissos.</p>
-  </div>
-  <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newModal">+ Evento</button>
-</div>
-<div class="data-card">
-  <table class="erp-table">
-    <thead><tr><th>Data/Hora</th><th>Evento</th><th>Tipo</th><th>Local</th></tr></thead>
-    <tbody>
-      {% for x in rows %}
-      <tr><td>{{ x.start_at.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ x.title }}</td><td>{{ x.event_type }}</td><td>{{ x.location or '-' }}</td></tr>
+<section class="agenda-app">
+  <div class="agenda-phone">
+    <header class="agenda-hero">
+      <div>
+        <span>{{ month_date.year }}</span>
+        <h1>{{ month_name }}</h1>
+      </div>
+      <div class="agenda-hero-actions">
+        <a class="agenda-icon-button" href="{{ url_for('operations.agenda', mes=previous_month.strftime('%Y-%m')) }}" title="M&ecirc;s anterior"><i class="bi bi-chevron-left"></i></a>
+        <a class="agenda-icon-button" href="{{ url_for('operations.agenda', mes=next_month.strftime('%Y-%m')) }}" title="Pr&oacute;ximo m&ecirc;s"><i class="bi bi-chevron-right"></i></a>
+        <button class="agenda-icon-button" type="button" data-bs-toggle="modal" data-bs-target="#newModal" title="Novo evento"><i class="bi bi-plus-lg"></i></button>
+      </div>
+    </header>
+
+    <div class="agenda-calendar">
+      <div class="agenda-weekdays">
+        {% for label in weekday_labels %}
+        <strong>{{ label }}</strong>
+        {% endfor %}
+      </div>
+      <div class="agenda-month-grid">
+        {% for week in month_grid %}
+          {% for day in week %}
+          <div class="agenda-day {% if day.date == today %}is-today{% endif %} {% if day.has_events %}has-events{% endif %} {% if not day.date %}is-empty{% endif %}">
+            <span>{{ day.number }}</span>
+            {% if day.has_events %}<i></i>{% endif %}
+          </div>
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="agenda-list">
+      {% for day, events in events_by_date.items() %}
+      <section class="agenda-day-group">
+        <div class="agenda-date-rail">
+          <strong>{{ day.strftime('%d') }}</strong>
+          <span>{{ day.strftime('%a')|upper }}</span>
+        </div>
+        <div class="agenda-events">
+          {% for event in events %}
+          <article class="agenda-event-card type-{{ event.event_type|default('geral')|lower|replace(' ', '-') }}">
+            <div>
+              <h2>{{ event.title }}</h2>
+              <p>{{ event.description or event.event_type or 'Evento' }}</p>
+              <small><i class="bi bi-clock"></i> {{ event.start_at.strftime('%H:%M') }}{% if event.end_at %} - {{ event.end_at.strftime('%H:%M') }}{% endif %}{% if event.location %} &middot; {{ event.location }}{% endif %}</small>
+            </div>
+            <a class="btn btn-sm btn-outline-primary agenda-google-link" href="{{ google_links[event.id] }}" target="_blank" rel="noopener">
+              <i class="bi bi-google"></i> Google Link
+            </a>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
       {% else %}
-      <tr><td colspan="4" class="text-center p-5">Nenhum evento.</td></tr>
+      <div class="agenda-empty">
+        <i class="bi bi-calendar-plus"></i>
+        <strong>Nenhum evento neste m&ecirc;s.</strong>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#newModal">+ Novo evento</button>
+      </div>
       {% endfor %}
-    </tbody>
-  </table>
-</div>
+    </div>
+
+    <button class="agenda-fab" type="button" data-bs-toggle="modal" data-bs-target="#newModal" title="Novo evento">
+      <i class="bi bi-plus-lg"></i>
+    </button>
+  </div>
+</section>
+
 <div class="modal fade" id="newModal">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <form method="post" class="modal-content">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="modal-header"><h2>Novo Evento</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body">
-        <input class="form-control mb-2" name="title" placeholder="Título" required>
-        <input class="form-control mb-2" name="event_type" placeholder="Tipo">
-        <input type="datetime-local" class="form-control mb-2" name="start_at" required>
-        <input type="datetime-local" class="form-control mb-2" name="end_at">
-        <input class="form-control mb-2" name="location" placeholder="Local">
-        <textarea class="form-control" name="description" placeholder="Descrição"></textarea>
+      <div class="modal-header">
+        <div>
+          <h2 class="h4 mb-1">Novo Evento</h2>
+          <p class="text-muted mb-0">Cadastre o compromisso e gere o Google Link depois de salvar.</p>
+        </div>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-footer"><button class="btn btn-dark">Salvar</button></div>
+      <div class="modal-body modal-form-grid">
+        <label>T&iacute;tulo
+          <input class="form-control" name="title" placeholder="Ex.: Vistoria de elevadores" required>
+        </label>
+        <label>Tipo
+          <select class="form-select" name="event_type">
+            <option value="geral">Geral</option>
+            <option value="vistoria">Vistoria</option>
+            <option value="reuniao">Reuni&atilde;o</option>
+            <option value="manutencao">Manuten&ccedil;&atilde;o</option>
+            <option value="visita">Visita</option>
+          </select>
+        </label>
+        <label>In&iacute;cio
+          <input type="datetime-local" class="form-control" name="start_at" required>
+        </label>
+        <label>T&eacute;rmino
+          <input type="datetime-local" class="form-control" name="end_at">
+        </label>
+        <label class="full">Local
+          <input class="form-control" name="location" placeholder="Ex.: Portaria, sal&atilde;o, torre A">
+        </label>
+        <label class="full">Descri&ccedil;&atilde;o
+          <textarea class="form-control" name="description" rows="4" placeholder="Detalhes, respons&aacute;veis, pauta, observa&ccedil;&otilde;es ou checklist."></textarea>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-dark"><i class="bi bi-check2"></i> Salvar evento</button>
+      </div>
     </form>
   </div>
 </div>

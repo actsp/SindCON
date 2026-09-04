@@ -1,0 +1,31 @@
+{
+  "name": "guest-checkin",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "free-ports": "node scripts/free-ports.mjs",
+    "predev": "npm run free-ports",
+    "dev": "concurrently \"npm run dev --workspace server\" \"npm run dev:cadastro --workspace client\" \"npm run dev:portaria --workspace client\"",
+    "dev:http": "concurrently \"npm run dev --workspace server\" \"npm run dev:cadastro --workspace client\" \"npm run dev:portaria:http --workspace client\"",
+    "predev:https": "npm run free-ports",
+    "dev:https": "concurrently \"npm run dev --workspace server\" \"npm run dev:cadastro:https --workspace client\" \"npm run dev:portaria:https --workspace client\"",
+    "predev:smartphone": "npm run free-ports",
+    "dev:smartphone": "npm run dev:https",
+    "dev:server": "npm run dev --workspace server",
+    "dev:cadastro": "npm run dev:cadastro --workspace client",
+    "dev:portaria": "npm run dev:portaria --workspace client",
+    "dev:portaria:tunnel": "concurrently \"npm run dev --workspace server\" \"npm run dev:portaria --workspace client\" \"npm run tunnel:portaria\"",
+    "tunnel:portaria": "npx --yes localtunnel --port 5051 --local-host 127.0.0.1",
+    "check:portaria:https": "curl.exe -k https://127.0.0.1:5051/api/status",
+    "install:all": "npm install --workspaces",
+    "test": "npm test --workspace server && npm test --workspace client",
+    "build": "npm run build --workspace client"
+  },
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}

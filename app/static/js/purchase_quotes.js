@@ -89,4 +89,49 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+  document.querySelectorAll(".purchase-check-form").forEach((form) => {
+    const checkbox = form.querySelector(".purchase-check-input");
+
+    if (!checkbox) return;
+
+    checkbox.addEventListener("change", async () => {
+      const row = form.closest("tr");
+      const statusCell = row?.querySelector("[data-purchase-status]");
+      const checkedInput = form.querySelector("input[name='checked']");
+      const nextChecked = checkbox.checked;
+
+      checkbox.disabled = true;
+      if (statusCell) statusCell.textContent = "Atualizando...";
+      if (checkedInput) checkedInput.value = nextChecked ? "1" : "0";
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          headers: {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
+          body: new FormData(form),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          if (statusCell) statusCell.textContent = data.status_label || data.status || "-";
+          checkbox.checked = Boolean(data.checked);
+          if (checkedInput) checkedInput.value = data.checked ? "1" : "0";
+          const requestError = new Error(data.error || "Nao foi possivel alterar o status.");
+          requestError.statusLabel = data.status_label || data.status || "-";
+          throw requestError;
+        }
+        if (statusCell) statusCell.textContent = data.status_label || data.status || "-";
+        checkbox.checked = Boolean(data.checked);
+        if (checkedInput) checkedInput.value = data.checked ? "1" : "0";
+        checkbox.disabled = false;
+        window.location.reload();
+      } catch (error) {
+        checkbox.checked = !nextChecked;
+        if (checkedInput) checkedInput.value = checkbox.checked ? "1" : "0";
+        checkbox.disabled = false;
+        window.alert(error.message);
+        if (statusCell) statusCell.textContent = error.statusLabel || statusCell.textContent || "-";
+      }
+    });
+  });
 });

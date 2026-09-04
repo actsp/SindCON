@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Cadastros Faciais &middot; SindCON{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="page-title mb-1">Cadastros Faciais</h1>
+    <p class="text-muted mb-0">Gest&atilde;o LGPD dos rostos cadastrados, consentimentos, exclus&atilde;o definitiva e logs de reconhecimento.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{{ url_for('third_parties.cadastrar_convidado_form') }}" target="_blank" rel="noopener">
+      <i class="bi bi-person-plus"></i> Novo cadastro facial
+    </a>
+    <a class="btn btn-outline-primary" href="{{ url_for('third_parties.termo_lgpd_facial') }}" target="_blank" rel="noopener">
+      <i class="bi bi-file-earmark-pdf"></i> Termo LGPD PDF
+    </a>
+  </div>
+</div>
+
+<div class="data-card mb-4">
+  <div class="table-responsive">
+    <table class="erp-table align-middle">
+      <thead>
+        <tr>
+          <th>ID Facial</th>
+          <th>Prestador</th>
+          <th>e-mail</th>
+          <th>CPF</th>
+          <th>Consentimento</th>
+          <th>Status</th>
+          <th>Atualizado em</th>
+          <th>A&ccedil;&otilde;es</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.public_id }}</td>
+          <td>{{ row.name }}</td>
+          <td>{{ row.email }}</td>
+          <td>{{ row.cpf }}</td>
+          <td>
+            {% if row.consent_accepted %}
+            <span class="badge text-bg-success">{{ row.consent_version }}</span>
+            {% else %}
+            <span class="badge text-bg-warning">Pendente</span>
+            {% endif %}
+          </td>
+          <td>{{ 'Ativo' if row.active and not row.deleted_at else 'Excluido/Revogado' }}</td>
+          <td>{{ row.updated_at.strftime('%d/%m/%Y %H:%M') if row.updated_at else '-' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('third_parties.delete_facial', public_id=row.public_id) }}" onsubmit="return confirm('Excluir definitivamente este cadastro facial e seus dados pessoais/biometricos? Os logs de acesso serao preservados sem vinculo com a facial.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Excluir facial</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center p-4 text-muted">Nenhum cadastro facial persistente encontrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="data-card">
+  <h2 class="h5 mb-3">Logs recentes de reconhecimento facial</h2>
+  <div class="table-responsive">
+    <table class="erp-table align-middle">
+      <thead>
+        <tr>
+          <th>Data/Hora</th>
+          <th>Status</th>
+          <th>Confian&ccedil;a</th>
+          <th>Origem</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>{{ log.created_at.strftime('%d/%m/%Y %H:%M:%S') if log.created_at else '-' }}</td>
+          <td>{{ log.status }}</td>
+          <td>{{ log.confidence }}</td>
+          <td>{{ log.source }}</td>
+          <td>{{ log.ip_address or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center p-4 text-muted">Nenhum log facial registrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

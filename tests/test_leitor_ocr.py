@@ -93,6 +93,146 @@ def test_leitor_ocr_upload_does_not_duplicate_same_balance_group(auth, monkeypat
     assert rows[0]["valor_reconhecido"] == "20,00"
 
 
+def test_contas_fundos_balance_movements_update_and_revert(monkeypatch, tmp_path):
+    from app.leitor_ocr import contas_fundos_db
+
+    db_path = tmp_path / "Contas_e_Fundos.db"
+    monkeypatch.setattr(contas_fundos_db, "contas_fundos_db_path", lambda: db_path)
+    contas_fundos_db.save_grupos_saldo(
+        "boleto.pdf",
+        {
+            "fundo_de_benfeitorias": {
+                "texto": "FUNDO DE BENFEITORIAS",
+                "valor": "1.270,15",
+                "linha": "FUNDO DE BENFEITORIAS 1.270,15",
+            }
+        },
+    )
+
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.270,15"
+
+    result = contas_fundos_db.apply_purchase_movement(10, "fundo_de_benfeitorias", "100.00")
+    assert result["applied"] is True
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.170,15"
+
+    result = contas_fundos_db.apply_purchase_movement(10, "fundo_de_benfeitorias", "100.00")
+    assert result["already_applied"] is True
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.170,15"
+
+    result = contas_fundos_db.revert_purchase_movement(10)
+    assert result["reverted"] is True
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.270,15"
+
+
+def test_new_ocr_balance_refresh_ignores_previous_purchase_movements(monkeypatch, tmp_path):
+    from app.leitor_ocr import contas_fundos_db
+
+    db_path = tmp_path / "Contas_e_Fundos.db"
+    monkeypatch.setattr(contas_fundos_db, "contas_fundos_db_path", lambda: db_path)
+    contas_fundos_db.save_grupos_saldo(
+        "boleto.pdf",
+        {
+            "fundo_de_benfeitorias": {
+                "texto": "FUNDO DE BENFEITORIAS",
+                "valor": "1.270,15",
+                "linha": "FUNDO DE BENFEITORIAS 1.270,15",
+            }
+        },
+    )
+    contas_fundos_db.apply_purchase_movement(10, "fundo_de_benfeitorias", "100.00")
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.170,15"
+
+    contas_fundos_db.save_grupos_saldo(
+        "novo-boleto.pdf",
+        {
+            "fundo_de_benfeitorias": {
+                "texto": "FUNDO DE BENFEITORIAS",
+                "valor": "1.500,00",
+                "linha": "FUNDO DE BENFEITORIAS 1.500,00",
+            }
+        },
+    )
+
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.500,00"
+
+
+def test_reupload_same_ocr_balance_refreshes_without_duplicate(monkeypatch, tmp_path):
+    from app.leitor_ocr import contas_fundos_db
+
+    db_path = tmp_path / "Contas_e_Fundos.db"
+    monkeypatch.setattr(contas_fundos_db, "contas_fundos_db_path", lambda: db_path)
+    grupo = {
+        "fundo_de_benfeitorias": {
+            "texto": "FUNDO DE BENFEITORIAS",
+            "valor": "1.270,15",
+            "linha": "FUNDO DE BENFEITORIAS 1.270,15",
+        }
+    }
+    assert contas_fundos_db.save_grupos_saldo("boleto.pdf", grupo) == 1
+    contas_fundos_db.apply_purchase_movement(10, "fundo_de_benfeitorias", "100.00")
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.170,15"
+
+    assert contas_fundos_db.save_grupos_saldo("boleto.pdf", grupo) == 0
+
+    assert len(contas_fundos_db.list_contas_fundos()) == 1
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.270,15"
+
+
+def test_updated_fund_list_shows_current_balance_after_purchase(monkeypatch, tmp_path):
+    from app.leitor_ocr import contas_fundos_db
+
+    db_path = tmp_path / "Contas_e_Fundos.db"
+    monkeypatch.setattr(contas_fundos_db, "contas_fundos_db_path", lambda: db_path)
+    contas_fundos_db.save_grupos_saldo(
+        "boleto.pdf",
+        {
+            "fundo_de_benfeitorias": {
+                "texto": "FUNDO DE BENFEITORIAS",
+                "valor": "1.270,15",
+                "linha": "FUNDO DE BENFEITORIAS 1.270,15",
+            }
+        },
+    )
+    contas_fundos_db.apply_purchase_movement(10, "fundo_de_benfeitorias", "100.00")
+
+    rows = contas_fundos_db.list_saldos_fundos_atualizados()
+
+    assert rows[0]["variavel"] == "fundo_de_benfeitorias"
+    assert rows[0]["valor_original"] == "1.270,15"
+    assert rows[0]["saldo_atualizado"] == "1.170,15"
+    assert rows[0]["saldo_foi_atualizado"] is True
+
+
+def test_manual_fund_balance_adjustment_becomes_new_base(monkeypatch, tmp_path):
+    from app.leitor_ocr import contas_fundos_db
+
+    db_path = tmp_path / "Contas_e_Fundos.db"
+    monkeypatch.setattr(contas_fundos_db, "contas_fundos_db_path", lambda: db_path)
+    contas_fundos_db.save_grupos_saldo(
+        "boleto.pdf",
+        {
+            "fundo_de_benfeitorias": {
+                "texto": "FUNDO DE BENFEITORIAS",
+                "valor": "1.270,15",
+                "linha": "FUNDO DE BENFEITORIAS 1.270,15",
+            }
+        },
+    )
+    contas_fundos_db.apply_purchase_movement(10, "fundo_de_benfeitorias", "100.00")
+
+    result = contas_fundos_db.set_manual_fund_balance(
+        "fundo_de_benfeitorias",
+        "1.300,00",
+        "admin@test.com",
+    )
+
+    assert result["updated"] is True
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.300,00"
+    rows = contas_fundos_db.list_saldos_fundos_atualizados()
+    assert rows[0]["arquivo_origem"] == "ajuste_manual"
+    assert rows[0]["texto_reconhecido"] == "AJUSTE MANUAL DE SALDO"
+
+
 def test_leitor_ocr_api(auth):
     pdf = make_pdf("TOTAL A PAGAR 688,31\nSALDO FINAL 576.934,70")
     r = auth.post(
