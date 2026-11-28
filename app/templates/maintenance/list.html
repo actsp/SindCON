@@ -21,6 +21,59 @@
   {% endfor %}
 </div>
 
+<form method="get" class="form-card mb-3 maintenance-priority-filters">
+  <input type="hidden" name="view" value="{{ preferred_view }}">
+  {% if active_status %}<input type="hidden" name="status" value="{{ active_status }}">{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label mb-1" for="maintenanceSignalFilter">Semáforo operacional</label>
+      <select class="form-select" id="maintenanceSignalFilter" name="signal">
+        <option value="">Todos os níveis</option>
+        <option value="vermelho" {% if active_signal == 'vermelho' %}selected{% endif %}>Vermelho - agir e mitigar</option>
+        <option value="laranja" {% if active_signal == 'laranja' %}selected{% endif %}>Laranja - planejar e comprar</option>
+        <option value="verde" {% if active_signal == 'verde' %}selected{% endif %}>Verde - monitorar</option>
+        <option value="sem_prazo" {% if active_signal == 'sem_prazo' %}selected{% endif %}>Sem prazo definido</option>
+        <option value="neutro" {% if active_signal == 'neutro' %}selected{% endif %}>Encerradas</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label mb-1" for="maintenanceCriticalityFilter">Criticidade</label>
+      <select class="form-select" id="maintenanceCriticalityFilter" name="criticality">
+        <option value="">Todas</option>
+        <option value="critica" {% if active_criticality == 'critica' %}selected{% endif %}>Crítica</option>
+        <option value="alta" {% if active_criticality == 'alta' %}selected{% endif %}>Alta</option>
+        <option value="media" {% if active_criticality == 'media' %}selected{% endif %}>Média</option>
+        <option value="baixa" {% if active_criticality == 'baixa' %}selected{% endif %}>Baixa</option>
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel"></i> Filtrar</button></div>
+    <div class="col-md-2"><a class="btn btn-outline-secondary w-100" href="{{ url_for('maintenance.list_orders') }}"><i class="bi bi-x-circle"></i> Limpar</a></div>
+  </div>
+</form>
+
+<section class="maintenance-legend data-card p-3 mb-3" aria-label="Legenda de criticidade e semáforo">
+  <div class="d-flex flex-wrap gap-4 align-items-start">
+    <div>
+      <strong class="d-block mb-2">Criticidade</strong>
+      <div class="d-flex flex-wrap gap-2">
+        <span class="legend-item legend-criticality-baixa"><i class="bi bi-circle-fill"></i> Baixa</span>
+        <span class="legend-item legend-criticality-media"><i class="bi bi-circle-fill"></i> Média</span>
+        <span class="legend-item legend-criticality-alta"><i class="bi bi-circle-fill"></i> Alta</span>
+        <span class="legend-item legend-criticality-critica"><i class="bi bi-circle-fill"></i> Crítica</span>
+      </div>
+    </div>
+    <div>
+      <strong class="d-block mb-2">Status da Ação</strong>
+      <div class="d-flex flex-wrap gap-2">
+        <span class="legend-item legend-signal-verde"><i class="bi bi-circle-fill"></i> Verde: monitorar</span>
+        <span class="legend-item legend-signal-laranja"><i class="bi bi-circle-fill"></i> Laranja: planejar e comprar</span>
+        <span class="legend-item legend-signal-vermelho"><i class="bi bi-circle-fill"></i> Vermelho: agir e mitigar</span>
+        <span class="legend-item legend-signal-cinza"><i class="bi bi-circle-fill"></i> Cinza: sem prazo/encerrada</span>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="maintenanceTableView" class="maintenance-view" data-default-view="{{ preferred_view }}">
   <div class="data-card">
     <table class="erp-table maintenance-table">
@@ -32,14 +85,16 @@
           <th>Prioridade</th>
           <th>Responsavel</th>
           <th>Status</th>
+          <th>Semáforo operacional</th>
           <th>Versao</th>
-          <th>Prazo</th>
+          <th>Próxima manutenção / prazo</th>
           <th>Acoes</th>
         </tr>
       </thead>
       <tbody>
       {% for order in orders %}
         <tr>
+          {% set signal = maintenance_priorities[order.id] %}
           <td>#{{ order.id }}</td>
           <td>
             {% if order.cover_image %}
@@ -64,8 +119,14 @@
               </select>
             </form>
           </td>
+          <td>
+            <span class="maintenance-signal signal-{{ signal.code }}">
+              <i class="bi bi-circle-fill"></i> {{ signal.label }}
+            </span>
+            <small class="d-block text-muted">{{ signal.action }}</small>
+          </td>
           <td>{{ order.version }}</td>
-          <td>{{ order.due_date.strftime('%d/%m/%Y') if order.due_date else "-" }}</td>
+          <td>{{ order.next_maintenance_date.strftime('%d/%m/%Y') if order.next_maintenance_date else (order.due_date.strftime('%d/%m/%Y') if order.due_date else "-") }}</td>
           <td>
             <div class="d-flex gap-1 flex-wrap">
               <a class="btn btn-sm btn-outline-primary" title="Editar" href="{{ url_for('maintenance.edit_order', order_id=order.id) }}"><i class="bi bi-pencil"></i></a>
@@ -77,7 +138,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="9">Nenhuma manutencao localizada.</td></tr>
+        <tr><td colspan="10">Nenhuma manutencao localizada.</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -91,6 +152,7 @@
       <header><span>{{ column.label }}</span><span class="badge text-bg-secondary count">0</span></header>
       <div class="kanban-dropzone">
       {% for order in orders if order.kanban_column_id == column.id or order.status == column.status %}
+        {% set signal = maintenance_priorities[order.id] %}
         <article class="kanban-card priority-{{ order.priority }}" draggable="true" data-id="{{ order.id }}" data-version="{{ order.version }}">
           <div class="small text-muted">#{{ order.id }} · {{ order.location_name or (order.location.name if order.location else '-') }}</div>
           {% if order.cover_image %}
@@ -98,6 +160,7 @@
           {% endif %}
           <strong>{{ order.title }}</strong>
           <p>{{ order.description[:90] }}</p>
+          <div class="maintenance-signal signal-{{ signal.code }}"><i class="bi bi-circle-fill"></i> {{ signal.label }} · {{ signal.action }}</div>
           <div class="d-flex justify-content-between align-items-center">
             <span class="badge text-bg-light">{{ order.priority }}</span>
             <small class="text-muted">v{{ order.version }}</small>

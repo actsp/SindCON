@@ -7,6 +7,13 @@
 <div class="attention-card bg-danger-subtle"><small>URGENTES</small><strong>{{ urgent_count }}</strong><span>Ação imediata requerida</span></div>
 <div class="attention-card bg-success-subtle"><small>CONCLUÍDAS</small><strong>{{ totals.get('concluida',0) }}</strong><span>Finalizadas</span></div>
 </div>
+<h2 class="h5 mt-4"><i class="bi bi-speedometer2"></i> Indicadores de manutenção</h2>
+<div class="kpi-grid mb-4">
+  <div class="attention-card bg-danger-subtle"><small>ATRASADAS</small><strong>{{ maintenance_metrics.overdue }}</strong><span>Agir e mitigar</span></div>
+  <div class="attention-card bg-warning-subtle"><small>EM BREVE</small><strong>{{ maintenance_metrics.orange }}</strong><span>Planejar e comprar</span></div>
+  <div class="attention-card bg-info-subtle"><small>EVIDÊNCIAS PENDENTES</small><strong>{{ maintenance_metrics.evidence_pending }}</strong><span>Ordens sem comprovante</span></div>
+  <div class="attention-card bg-light"><small>CUSTO REALIZADO</small><strong>{{ 'R$ %.2f'|format(maintenance_metrics.actual_cost) }}</strong><span>Planejado: {{ 'R$ %.2f'|format(maintenance_metrics.planned_cost) }}</span></div>
+</div>
 
 <div class="chart-grid mb-4">
 {% for chart in charts %}

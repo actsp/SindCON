@@ -36,6 +36,18 @@
     <tbody>
       <tr>
         <td>
+          <strong>Manutenção operacional e governança</strong><br>
+          <small class="text-muted">Custos planejados versus realizados, atrasos, semáforo operacional e evidências pendentes.</small>
+        </td>
+        <td>PDF</td>
+        <td>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.maintenance_operational_pdf', **period_args) }}" target="_blank" rel="noopener">
+            <i class="bi bi-file-earmark-pdf"></i> PDF
+          </a>
+        </td>
+      </tr>
+      <tr>
+        <td>
           <strong>Manuten&ccedil;&otilde;es, Pend&ecirc;ncias e Ocorr&ecirc;ncias</strong><br>
           <small class="text-muted">Ordens de manuten&ccedil;&atilde;o, pend&ecirc;ncias, ocorr&ecirc;ncias e seus atributos cadastrados.</small>
         </td>

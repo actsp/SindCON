@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField
-from wtforms import BooleanField, DateField, DecimalField, PasswordField, SelectField, StringField, SubmitField, TextAreaField
+from wtforms import BooleanField, DateField, DecimalField, IntegerField, PasswordField, SelectField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired, Email, Length, Optional
 
 
@@ -84,6 +84,14 @@ class WorkOrderForm(FlaskForm):
     )
     scheduled_date = DateField("Data programada", validators=[Optional()])
     due_date = DateField("Prazo limite", validators=[Optional()])
+    next_maintenance_date = DateField("Próxima manutenção preventiva", validators=[Optional()])
+    maintenance_criticality = SelectField(
+        "Criticidade operacional",
+        choices=[("baixa", "Baixa"), ("media", "Média"), ("alta", "Alta"), ("critica", "Crítica")],
+        validators=[DataRequired()],
+        default="media",
+    )
+    alert_advance_days = IntegerField("Antecedência do alerta (dias)", default=15, validators=[DataRequired()])
     estimated_cost = DecimalField("Custo estimado", validators=[Optional()])
     material_status = SelectField(
         "Material",

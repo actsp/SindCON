@@ -25,6 +25,7 @@ from ..models import (
     WorkOrderHistory,
 )
 from ..maintenance.service import MAINTENANCE_COLUMNS, sync_maintenance_workflow
+from ..maintenance.prioritization import calculate_maintenance_priorities, calculate_maintenance_priority, operational_sort_key
 
 blp = Blueprint("api_v1", "api_v1", url_prefix="/api/v1", description="API operacional e de automacao")
 
@@ -104,6 +105,10 @@ class WorkOrderSchema(Schema):
     version = fields.Int(dump_only=True)
     scheduled_date = fields.Date(allow_none=True)
     due_date = fields.Date(allow_none=True)
+    operational_priority = fields.Method("get_operational_priority", dump_only=True)
+    next_maintenance_date = fields.Date(allow_none=True)
+    maintenance_criticality = fields.Str(load_default="media", validate=validate.OneOf(["baixa", "media", "alta", "critica"]))
+    alert_advance_days = fields.Int(load_default=15, validate=validate.Range(min=0))
     estimated_cost = fields.Decimal(as_string=True, allow_none=True)
     actual_cost = fields.Decimal(as_string=True, allow_none=True)
     material_status = fields.Str(allow_none=True)
@@ -114,6 +119,9 @@ class WorkOrderSchema(Schema):
     created_at = fields.DateTime(dump_only=True)
     started_at = fields.DateTime(dump_only=True, allow_none=True)
     completed_at = fields.DateTime(dump_only=True, allow_none=True)
+
+    def get_operational_priority(self, obj):
+        return calculate_maintenance_priority(obj)
 
 
 class WorkOrderPatchSchema(Schema):
@@ -133,6 +141,9 @@ class WorkOrderPatchSchema(Schema):
     priority = fields.Str(validate=validate.OneOf(PRIORITY_VALUES))
     scheduled_date = fields.Date(allow_none=True)
     due_date = fields.Date(allow_none=True)
+    next_maintenance_date = fields.Date(allow_none=True)
+    maintenance_criticality = fields.Str(validate=validate.OneOf(["baixa", "media", "alta", "critica"]))
+    alert_advance_days = fields.Int(validate=validate.Range(min=0))
     estimated_cost = fields.Decimal(as_string=True, allow_none=True)
     actual_cost = fields.Decimal(as_string=True, allow_none=True)
     material_status = fields.Str(allow_none=True)
@@ -565,14 +576,16 @@ class MaintenanceKanban(MethodView):
             .where(WorkOrder.condominium_id == cid)
             .order_by(WorkOrder.kanban_column_id, WorkOrder.kanban_position, WorkOrder.created_at.desc())
         ).all()
+        priorities = calculate_maintenance_priorities(orders)
         columns = []
         for column in MAINTENANCE_COLUMNS:
+            column_orders = [
+                order for order in orders
+                if order.kanban_column_id == column["id"] or order.status == column["status"]
+            ]
             columns.append({
                 **column,
-                "items": [
-                    order for order in orders
-                    if order.kanban_column_id == column["id"] or order.status == column["status"]
-                ],
+                "items": sorted(column_orders, key=lambda order: operational_sort_key(order, priorities)),
             })
         return {"columns": columns}
 

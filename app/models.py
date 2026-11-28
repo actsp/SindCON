@@ -199,6 +199,9 @@ class WorkOrder(TimestampMixin, TenantMixin, db.Model):
     version = db.Column(db.Integer, default=1, nullable=False)
     scheduled_date = db.Column(db.Date)
     due_date = db.Column(db.Date)
+    next_maintenance_date = db.Column(db.Date, index=True)
+    maintenance_criticality = db.Column(db.String(20), default="media", nullable=False)
+    alert_advance_days = db.Column(db.Integer, default=15, nullable=False)
     started_at = db.Column(db.DateTime)
     completed_at = db.Column(db.DateTime)
     estimated_cost = db.Column(db.Numeric(12,2))
@@ -218,6 +221,44 @@ class WorkOrder(TimestampMixin, TenantMixin, db.Model):
     comments = db.relationship("WorkOrderComment", backref="work_order", cascade="all, delete-orphan", order_by="WorkOrderComment.created_at")
     history = db.relationship("WorkOrderHistory", backref="work_order", cascade="all, delete-orphan", order_by="WorkOrderHistory.created_at")
     movements = db.relationship("MaintenanceMovement", backref="maintenance", cascade="all, delete-orphan", order_by="MaintenanceMovement.created_at")
+    resources = db.relationship("MaintenanceResource", backref="work_order", cascade="all, delete-orphan", order_by="MaintenanceResource.created_at")
+    evidences = db.relationship("MaintenanceEvidence", backref="work_order", cascade="all, delete-orphan", order_by="MaintenanceEvidence.created_at")
+
+
+class MaintenanceResource(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "maintenance_resources"
+    id = db.Column(db.Integer, primary_key=True)
+    work_order_id = db.Column(db.Integer, db.ForeignKey("work_orders.id"), nullable=False, index=True)
+    supplier_id = db.Column(db.Integer, db.ForeignKey("suppliers.id"), index=True)
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    resource_type = db.Column(db.String(30), nullable=False, default="compra")
+    title = db.Column(db.String(180), nullable=False)
+    description = db.Column(db.Text)
+    status = db.Column(db.String(30), nullable=False, default="planejado")
+    quantity = db.Column(db.Numeric(12, 3), default=1)
+    unit_cost = db.Column(db.Numeric(12, 2))
+    total_cost = db.Column(db.Numeric(12, 2))
+    requested_at = db.Column(db.DateTime, default=local_now)
+    received_at = db.Column(db.DateTime)
+    supplier = db.relationship("Supplier")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
+
+
+class MaintenanceEvidence(TimestampMixin, TenantMixin, db.Model):
+    __tablename__ = "maintenance_evidences"
+    id = db.Column(db.Integer, primary_key=True)
+    work_order_id = db.Column(db.Integer, db.ForeignKey("work_orders.id"), nullable=False, index=True)
+    uploaded_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    managed_document_id = db.Column(db.Integer, db.ForeignKey("managed_documents.id"), index=True)
+    evidence_type = db.Column(db.String(30), nullable=False, default="documento")
+    title = db.Column(db.String(180), nullable=False)
+    description = db.Column(db.Text)
+    file_path = db.Column(db.String(255))
+    original_name = db.Column(db.String(255))
+    mime_type = db.Column(db.String(120))
+    reference_date = db.Column(db.Date)
+    uploaded_by = db.relationship("User", foreign_keys=[uploaded_by_id])
+    managed_document = db.relationship("ManagedDocument")
 
 class WorkOrderComment(TimestampMixin, db.Model):
     __tablename__ = "work_order_comments"

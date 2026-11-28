@@ -857,6 +857,48 @@ http://localhost:5000/manifest.json
 http://localhost:5000/service-worker.js
 ```
 
+### Teste do semaforo operacional de manutencao
+
+Use a rota `/manutencao/ordens` e crie registros com os dados abaixo. Os exemplos consideram a data de teste `30/11/2026`.
+
+| Titulo | Data programada | Prazo limite | Proxima preventiva | Antecedencia | Criticidade | Status da Acao | Resultado esperado |
+|---|---|---|---|---:|---|---|---|
+| Bomba de incendio vencida | 25/11/2026 | 27/11/2026 | 27/11/2026 | 15 dias | Critica | Vermelho | Agir e mitigar |
+| Elevador principal | 28/11/2026 | 30/11/2026 | 30/11/2026 | 15 dias | Alta | Laranja | Planejar e comprar |
+| Gerador do condominio | 03/12/2026 | 05/12/2026 | 05/12/2026 | 15 dias | Critica | Laranja | Planejar e comprar |
+| Limpeza de ralos | 03/12/2026 | 05/12/2026 | 05/12/2026 | 7 dias | Baixa | Laranja | Planejar e comprar |
+| Inspecao de CFTV | 20/12/2026 | 22/12/2026 | 22/12/2026 | 15 dias | Media | Verde | Monitorar |
+| Pintura da garagem | 15/01/2027 | 17/01/2027 | 15/01/2027 | 15 dias | Baixa | Verde | Monitorar |
+| Manutencao sem programacao | em branco | em branco | em branco | 15 dias | Alta | Cinza | Definir prazo |
+| Recarga de extintores concluida | 27/11/2026 | 27/11/2026 | 27/11/2026 | 30 dias | Critica | Cinza | Encerrada |
+| Lubrificacao de portao cancelada | 30/11/2026 | 30/11/2026 | 30/11/2026 | 7 dias | Baixa | Cinza | Encerrada |
+| Subestacao eletrica | 20/12/2026 | 22/12/2026 | 22/12/2026 | 45 dias | Critica | Laranja | Planejar e comprar |
+
+Para validar os filtros, selecione primeiro cada nivel do campo `Semaforo operacional`: `Vermelho`, `Laranja`, `Verde`, `Sem prazo` e `Encerradas`. Depois teste o campo `Criticidade` com `Critica`, `Alta`, `Media` e `Baixa`.
+
+Teste tambem combinacoes:
+
+- `Vermelho` + `Critica`: deve mostrar a bomba de incendio vencida.
+- `Laranja` + `Critica`: deve mostrar o gerador e a subestacao eletrica.
+- `Verde` + `Baixa`: deve mostrar a pintura da garagem.
+- `Sem prazo` + `Alta`: deve mostrar a manutencao sem programacao.
+- `Encerradas`: deve mostrar os registros concluidos ou cancelados.
+
+As cores esperadas sao:
+
+- `Vermelho`: data vencida.
+- `Laranja`: data dentro da janela de antecedencia.
+- `Verde`: data fora da janela de alerta.
+- `Cinza`: sem prazo definido ou manutencao encerrada.
+
+Interpretacao operacional:
+
+- `Vermelho`: agir e mitigar imediatamente.
+- `Laranja`: planejar, cotar, comprar e agendar.
+- `Verde`: monitorar normalmente.
+- `Sem prazo`: corrigir o cadastro e definir a proxima data.
+- `Encerradas`: manter como historico, sem acao operacional ativa.
+
 ## Estrutura detalhada
 
 Consulte `docs/ARQUITETURA.md`, `docs/REQUISITOS.md` e `docs/API.md`.

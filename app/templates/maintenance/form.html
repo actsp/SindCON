@@ -23,6 +23,9 @@
     <div class="col-md-6">{{ form.supplier_id.label(class="form-label") }}{{ form.supplier_id(class="form-select") }}</div>
     <div class="col-md-4">{{ form.scheduled_date.label(class="form-label") }}{{ form.scheduled_date(class="form-control") }}</div>
     <div class="col-md-4">{{ form.due_date.label(class="form-label") }}{{ form.due_date(class="form-control") }}</div>
+    <div class="col-md-4">{{ form.next_maintenance_date.label(class="form-label") }}{{ form.next_maintenance_date(class="form-control") }}</div>
+    <div class="col-md-6">{{ form.maintenance_criticality.label(class="form-label") }}{{ form.maintenance_criticality(class="form-select") }}</div>
+    <div class="col-md-6">{{ form.alert_advance_days.label(class="form-label") }}{{ form.alert_advance_days(class="form-control", min="0") }}</div>
     <div class="col-md-4">{{ form.estimated_cost.label(class="form-label") }}{{ form.estimated_cost(class="form-control") }}</div>
     <div class="col-md-6">{{ form.material_status.label(class="form-label") }}{{ form.material_status(class="form-select") }}</div>
     <div class="col-md-6 d-flex align-items-end">

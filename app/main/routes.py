@@ -5,6 +5,7 @@ from sqlalchemy import func
 from ..extensions import db
 from ..models import WorkOrder, PreventivePlan
 from ..analytics import dashboard_chart_data
+from ..maintenance.metrics import maintenance_metrics
 
 main_bp = Blueprint("main", __name__)
 
@@ -22,6 +23,9 @@ def dashboard():
         .where(WorkOrder.condominium_id == cid)
         .order_by(WorkOrder.created_at.desc()).limit(8)
     ).all()
+    all_orders = db.session.scalars(
+        db.select(WorkOrder).where(WorkOrder.condominium_id == cid)
+    ).all()
     due = db.session.scalars(
         db.select(PreventivePlan)
         .where(PreventivePlan.condominium_id == cid,
@@ -29,4 +33,4 @@ def dashboard():
         .order_by(PreventivePlan.next_execution)
     ).all()
     urgent_count = len([item for item in recent if item.priority in {"urgente", "critica"}])
-    return render_template("dashboard.html", totals=totals, recent=recent, due=due, charts=dashboard_chart_data(cid), urgent_count=urgent_count)
+    return render_template("dashboard.html", totals=totals, recent=recent, due=due, charts=dashboard_chart_data(cid), urgent_count=urgent_count, maintenance_metrics=maintenance_metrics(all_orders))

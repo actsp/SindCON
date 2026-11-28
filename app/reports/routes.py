@@ -18,6 +18,8 @@ from sqlalchemy import or_
 from ..analytics import dashboard_chart_data
 from ..extensions import db
 from ..models import GenericTask, Incident, WorkOrder
+from ..maintenance.metrics import maintenance_metrics
+from ..maintenance.prioritization import calculate_maintenance_priority
 from ..pdf_utils import NumberedCanvas, draw_brand_logo
 from ..timezone import local_now
 
@@ -427,6 +429,71 @@ def work_orders_pdf():
     pdf.save()
     buffer.seek(0)
     return send_file(buffer, mimetype="application/pdf", as_attachment=False, download_name="manutencoes-pendencias-ocorrencias.pdf")
+
+
+@reports_bp.route("/manutencao-operacional.pdf")
+@login_required
+def maintenance_operational_pdf():
+    start, end = selected_date_range()
+    orders = fetch_orders(start, end)
+    metrics = maintenance_metrics(orders)
+    buffer = BytesIO()
+    pdf = NumberedCanvas(buffer, pagesize=A4)
+    width, height = A4
+    logo_size = 34
+    logo_y = height - 78
+    draw_brand_logo(pdf, (width - logo_size) / 2, logo_y, logo_size)
+    pdf.setTitle("Relatório Operacional de Manutenção")
+    pdf.setFont("Helvetica-Bold", 15)
+    pdf.drawCentredString(width / 2, logo_y - 18, "Relatório Operacional de Manutenção")
+    pdf.setFont("Helvetica", 9)
+    pdf.drawCentredString(width / 2, logo_y - 36, f"Período: {start.strftime('%d/%m/%Y')} a {end.strftime('%d/%m/%Y')}")
+
+    y = logo_y - 72
+    pdf.setFont("Helvetica-Bold", 11)
+    pdf.drawString(40, y, "Resumo executivo")
+    y -= 18
+    pdf.setFont("Helvetica", 9)
+    summary = [
+        f"Total de manutenções: {metrics['total']}",
+        f"Ativas: {metrics['active']}    Concluídas: {metrics['completed']}    Taxa de conclusão: {metrics['completion_rate']}%",
+        f"Atrasadas: {metrics['overdue']}    Em breve: {metrics['orange']}    Evidências pendentes: {metrics['evidence_pending']}",
+        f"Custo planejado: {money_label(metrics['planned_cost'])}    Custo realizado: {money_label(metrics['actual_cost'])}    Variação: {money_label(metrics['cost_variance'])}",
+    ]
+    for line in summary:
+        pdf.drawString(48, y, line)
+        y -= 15
+
+    y -= 10
+    header_style, cell_style = section_styles("operational")
+    table_data = [[
+        paragraph("ID / Manutenção", header_style),
+        paragraph("Status", header_style),
+        paragraph("Semáforo / ação", header_style),
+        paragraph("Próxima data", header_style),
+        paragraph("Planejado", header_style),
+        paragraph("Realizado", header_style),
+        paragraph("Evidências", header_style),
+    ]]
+    for order in orders:
+        signal = calculate_maintenance_priority(order)
+        table_data.append([
+            paragraph(f"#{order.id} - {order.title or '-'}", cell_style),
+            paragraph(order.status or "-", cell_style),
+            paragraph(f"{signal['label']} - {signal['action']}", cell_style),
+            paragraph(date_label(order.next_maintenance_date or order.scheduled_date or order.due_date), cell_style),
+            paragraph(money_label(order.estimated_cost), cell_style),
+            paragraph(money_label(order.actual_cost), cell_style),
+            paragraph(str(len(order.evidences)), cell_style),
+        ])
+    if not orders:
+        table_data.append([paragraph("Nenhuma manutenção encontrada no período.", cell_style)] + [""] * 6)
+    table = styled_table(table_data, [105, 58, 118, 70, 62, 62, 50])
+    table_width, table_height = table.wrapOn(pdf, width - 80, y - 40)
+    table.drawOn(pdf, 40, max(40, y - table_height))
+    pdf.save()
+    buffer.seek(0)
+    return send_file(buffer, mimetype="application/pdf", as_attachment=False, download_name="relatorio-operacional-manutencao.pdf")
 
 
 @reports_bp.route("/ordens.xlsx")
