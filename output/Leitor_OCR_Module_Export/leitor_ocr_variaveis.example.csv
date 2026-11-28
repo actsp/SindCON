@@ -1,0 +1,13 @@
+variavel,texto_reconhecido,tipo,min_valores,ativo
+saldo_final,SALDO FINAL,contains,1,1
+ordinario,ORDINÁRIO,startswith,2,1
+fundo_de_reserva_legal,FUNDO DE RESERVA LEGAL,startswith,2,1
+fundo_de_salao_de_festas,FUNDO DE SALÃO DE FESTAS,startswith,2,1
+fundo_de_benfeitorias,FUNDO DE BENFEITORIAS,startswith,2,1
+fundo_extra_seguranca,FUNDO EXTRA - SEGURANÇA,startswith,2,1
+fundo_mini_mercado,FUNDO MINI MERCADO,startswith,2,1
+fundo_de_eventos,FUNDO DE EVENTOS,startswith,2,1
+fundo_de_manutencao,FUNDO DE MANUTENÇÃO,startswith,2,1
+fundo_de_enxoval,FUNDO DE ENXOVAL,startswith,2,1
+fundo_iptu,FUNDO IPTU,startswith,2,1
+fundo_de_inadimplencia,FUNDO DE INADIMPLÊNCIA,startswith,2,1

@@ -2,13 +2,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from statistics import mean
-from urllib.parse import urlencode, urljoin
+from urllib.parse import urlencode, urljoin, urlparse
 import json
 import re
+import warnings
+from urllib.robotparser import RobotFileParser
 import unicodedata
 
 import requests
 from bs4 import BeautifulSoup
+
+_ROBOTS_CACHE = {}
 
 
 @dataclass(slots=True)
@@ -122,6 +126,18 @@ class Scraper:
 
     def _download(self, url: str):
         try:
+            robots_allowed = self._robots_allowed(url)
+            robots_mode = self.profile.get("robots_mode")
+            if robots_mode is None:
+                robots_mode = "block" if self.profile.get("respect_robots", False) else "warn"
+            if not robots_allowed and robots_mode == "block":
+                raise RuntimeError("Consulta bloqueada pelo robots.txt do site de origem.")
+            if not robots_allowed and robots_mode == "warn":
+                warnings.warn(
+                    "O robots.txt sinalizou restricao para esta URL; a consulta prosseguiu em modo de compatibilidade.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
             response = requests.get(
                 url,
                 headers=self.profile.get("headers", {}),
@@ -141,6 +157,36 @@ class Scraper:
             ) from exc
         except requests.RequestException as exc:
             raise RuntimeError(f"Falha ao acessar o site: {exc}") from exc
+
+    def _robots_allowed(self, url: str):
+        parsed = urlparse(url)
+        robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
+        cached = _ROBOTS_CACHE.get(robots_url)
+        if cached is None:
+            try:
+                response = requests.get(
+                    robots_url,
+                    headers=self.profile.get("headers", {}),
+                    timeout=min(self.timeout, 5),
+                    allow_redirects=True,
+                )
+                if response.status_code == 404:
+                    allowed = True
+                elif response.ok:
+                    parser = RobotFileParser()
+                    parser.set_url(robots_url)
+                    parser.parse(response.text.splitlines())
+                    allowed = parser.can_fetch(
+                        self.profile.get("user_agent", self.profile.get("headers", {}).get("User-Agent", "*")),
+                        url,
+                    )
+                else:
+                    allowed = False
+            except requests.RequestException:
+                allowed = False
+            _ROBOTS_CACHE[robots_url] = allowed
+            cached = allowed
+        return cached
 
     @staticmethod
     def _make_soup(html: str):

@@ -1,0 +1,48 @@
+{
+  "profile_name": "Buscape",
+  "base_url": "https://www.buscape.com.br",
+  "search_path": "/search",
+  "query_parameter": "q",
+  "timeout": 30,
+  "headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8",
+    "Referer": "https://www.buscape.com.br/",
+    "Connection": "keep-alive"
+  },
+  "html_selectors": {
+    "title": [
+      "h2.Name_OrqProductCard_Name__KsaTM",
+      "h2[id^='product-card-'][id$='::name']",
+      "h2[class*='ProductCard']",
+      "[data-testid*='product'] h2"
+    ],
+    "price_regex": [
+      "R\\$\\s*\\d{1,3}(?:\\.\\d{3})*(?:,\\d{2})",
+      "R\\$\\s*\\d+(?:,\\d{2})?",
+      "R\\$\\s*\\d+"
+    ]
+  },
+  "json_fields": {
+    "name": ["name", "shortName", "title", "productName"],
+    "price": ["price", "currentPrice", "salePrice", "lowestPrice", "bestPrice"],
+    "url": ["url", "link", "productUrl", "canonicalUrl"],
+    "best_offer": ["bestOffer"],
+    "store": ["merchantName", "storeName", "sellerName", "merchant"],
+    "image": ["image", "imageUrl", "thumbnail"],
+    "rating": ["rating", "ratingValue", "score", "averageRating"]
+  },
+  "filters": {
+    "stop_words": ["de", "da", "do", "das", "dos", "com", "para", "por", "em", "e", "a", "o", "as", "os", "polegada", "polegadas"],
+    "equivalences": {
+      "tv": ["tv", "televisao", "televisor"],
+      "televisao": ["tv", "televisao", "televisor"],
+      "televisor": ["tv", "televisao", "televisor"],
+      "uhd": ["uhd", "4k"],
+      "4k": ["4k", "uhd"]
+    },
+    "accessory_terms": ["suporte", "controle", "remoto", "capa", "painel", "rack", "base", "placa", "fonte", "cabo", "conversor", "antena", "adaptador", "kit", "manual", "assistencia", "conserto", "reparo", "display", "barra", "barras", "backlight"],
+    "accessory_phrases": ["controle remoto", "placa principal", "placa fonte", "kit barras", "barra de led", "suporte para tv", "painel para tv", "rack para tv", "cabo para tv"]
+  }
+}

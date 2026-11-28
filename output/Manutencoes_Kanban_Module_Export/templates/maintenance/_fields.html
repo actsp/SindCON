@@ -1,0 +1,16 @@
+{% set current = order if order is defined else none %}
+<div class="row g-3">
+  <div class="col-12"><label class="form-label">Titulo</label><input class="form-control" name="title" value="{{ current.title if current else '' }}" required></div>
+  <div class="col-12"><label class="form-label">Descricao tecnica</label><textarea class="form-control" name="description" rows="4" required>{{ current.description if current else '' }}</textarea></div>
+  <div class="col-md-6"><label class="form-label">Local</label><input class="form-control" name="location_name" value="{{ current.location_name if current else '' }}"></div>
+  <div class="col-md-6"><label class="form-label">Ativo/equipamento</label><input class="form-control" name="asset_name" value="{{ current.asset_name if current else '' }}"></div>
+  <div class="col-md-6"><label class="form-label">Responsavel</label><input class="form-control" name="responsible_name" value="{{ current.responsible_name if current else '' }}"></div>
+  <div class="col-md-6"><label class="form-label">Fornecedor</label><input class="form-control" name="supplier_name" value="{{ current.supplier_name if current else '' }}"></div>
+  <div class="col-md-4"><label class="form-label">Categoria</label><input class="form-control" name="category" value="{{ current.category if current else 'corretiva' }}"></div>
+  <div class="col-md-4"><label class="form-label">Tipo de servico</label><input class="form-control" name="service_type" value="{{ current.service_type if current else 'manutencao' }}"></div>
+  <div class="col-md-4"><label class="form-label">Prioridade</label><select class="form-select" name="priority">{% for value in ['baixa','media','alta','urgente'] %}<option value="{{ value }}" {% if current and current.priority == value %}selected{% elif not current and value == 'media' %}selected{% endif %}>{{ value|capitalize }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">Status</label><select class="form-select" name="status">{% for column in columns %}<option value="{{ column.status }}" {% if current and current.status == column.status %}selected{% elif not current and column.status == 'aberta' %}selected{% endif %}>{{ column.label }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">Data programada</label><input class="form-control" type="date" name="scheduled_date" value="{{ current.scheduled_date.isoformat() if current and current.scheduled_date else '' }}"></div>
+  <div class="col-md-4"><label class="form-label">Data limite</label><input class="form-control" type="date" name="due_date" value="{{ current.due_date.isoformat() if current and current.due_date else '' }}"></div>
+  <div class="col-md-4"><label class="form-label">Custo estimado</label><input class="form-control" name="estimated_cost" inputmode="decimal" value="{{ current.estimated_cost if current and current.estimated_cost is not none else '' }}"></div>
+</div>

@@ -1,4 +1,5 @@
 from reportlab.pdfgen import canvas
+from .branding import PRODUCT_CREDIT
 
 
 class NumberedCanvas(canvas.Canvas):
@@ -25,5 +26,6 @@ class NumberedCanvas(canvas.Canvas):
         self.saveState()
         self.setFont("Helvetica", 8)
         self.setFillColorRGB(0.35, 0.40, 0.48)
+        self.drawString(36, 18, PRODUCT_CREDIT)
         self.drawRightString(page_width - 36, 18, label)
         self.restoreState()

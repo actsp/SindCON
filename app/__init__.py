@@ -1,13 +1,15 @@
 from pathlib import Path
-from flask import Flask, jsonify, redirect, request
+from flask import Flask, jsonify, redirect, request, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 from config import BaseConfig
 from .extensions import db, migrate, login_manager, csrf, openapi
 from .version import get_version
+from .branding import PRODUCT_CREDIT
 
 def create_app(config_object=BaseConfig):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_object)
+    app.context_processor(lambda: {"product_credit": PRODUCT_CREDIT})
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
@@ -87,6 +89,20 @@ def create_app(config_object=BaseConfig):
         from flask import render_template
 
         return render_template("privacy.html")
+
+    @app.get("/documentos")
+    def documents_shortcut():
+        return redirect(url_for("documents.index"), code=302)
+
+    @app.get("/documentacao")
+    def documents_alias():
+        return redirect(url_for("documents.index"), code=302)
+
+    @app.get("/leitor_ocr")
+    @app.get("/Leitor_OCR")
+    @app.get("/leitor-ocr")
+    def leitor_ocr_alias():
+        return redirect(url_for("leitor_ocr.index"), code=302)
 
     from .cli import register_commands
     register_commands(app)

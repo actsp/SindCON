@@ -2,9 +2,12 @@
 {% block title %}Leitor_OCR · SindCON{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-  <div>
-    <h1 class="page-title mb-1">Leitor_OCR</h1>
-    <p class="text-muted mb-0">Envie boletos, demonstrativos, notas ou imagens para extrair o texto reconhecido.</p>
+  <div class="ocr-page-heading">
+    <img class="ocr-page-icon" src="{{ url_for('static', filename='img/icone_ocr_ai.jpg') }}" alt="Leitor OCR com IA">
+    <div>
+      <h1 class="page-title mb-1">Leitor_OCR</h1>
+      <p class="text-muted mb-0">Envie boletos, demonstrativos, notas ou imagens para extrair o texto reconhecido.</p>
+    </div>
   </div>
 </div>
 

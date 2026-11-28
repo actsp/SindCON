@@ -42,6 +42,13 @@ def test_leitor_ocr_page(auth):
     assert b"Leitor_OCR" in r.data
 
 
+def test_leitor_ocr_aliases_are_active(auth):
+    for path in ("/leitor-ocr", "/leitor_ocr", "/Leitor_OCR"):
+        r = auth.get(path, follow_redirects=True)
+        assert r.status_code == 200
+        assert b"Leitor_OCR" in r.data
+
+
 def test_leitor_ocr_upload_pdf(auth):
     pdf = make_pdf("Boleto de condominio\nSALDO FINAL 576.934,70")
     r = auth.post(

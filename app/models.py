@@ -290,6 +290,17 @@ class GenericTask(TimestampMixin, TenantMixin, db.Model):
     supplier = db.relationship("Supplier")
     assigned_to = db.relationship("User")
 
+class PurchaseQuoteCache(TenantMixin, db.Model):
+    __tablename__ = "purchase_quote_cache"
+    __table_args__ = (db.UniqueConstraint("condominium_id", "query_key", name="uq_purchase_quote_cache_tenant_query"),)
+    id = db.Column(db.Integer, primary_key=True)
+    query_key = db.Column(db.String(255), nullable=False)
+    query_title = db.Column(db.String(180), nullable=False)
+    payload = db.Column(db.Text, nullable=False)
+    fetched_at = db.Column(db.DateTime, nullable=False, default=local_now)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    last_error = db.Column(db.Text)
+
 class Incident(TimestampMixin, TenantMixin, db.Model):
     __tablename__ = "incidents"
     id = db.Column(db.Integer, primary_key=True)

@@ -127,13 +127,15 @@
         </td>
         {% endif %}
         <td>
-          <div class="d-flex gap-2">
+          <div class="d-flex gap-2 flex-nowrap">
             <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal{{ x.id }}" title="Editar">
               <i class="bi bi-pencil"></i>
             </button>
             <form method="post" action="{{ url_for('operations.delete_task', module=module, task_id=x.id) }}" onsubmit="return confirm('Excluir este registro definitivamente?');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+              <button class="btn btn-sm btn-outline-danger" title="Excluir">
+                <i class="bi bi-trash"></i>{% if module == 'compra' %} Excluir{% endif %}
+              </button>
             </form>
           </div>
         </td>

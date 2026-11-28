@@ -1,4 +1,4 @@
-const CACHE_NAME = "sindcon-v1";
+const CACHE_NAME = "sindcon-v2-modulos";
 const CORE_ASSETS = [
   "/",
   "/manifest.json",
@@ -36,5 +36,13 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin || !url.pathname.startsWith("/static/")) return;
 
-  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
 });

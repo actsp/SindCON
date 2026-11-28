@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
+sindcon/
 .env
 instance/
 .pytest_cache/

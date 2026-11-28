@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compras</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('purchases.static', filename='css/purchases.css') }}">
+</head>
+<body>
+<main class="container-fluid py-4">
+  {% with messages=get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="page-title">Compras</h1>
+      <p class="text-muted mb-0">Compras com Kanban, saldos de fundos e scraping Buscape.</p>
+    </div>
+    <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newModal"><i class="bi bi-plus"></i> Nova</button>
+  </div>
+
+  <section class="purchase-kanban mb-4">
+    {% for column in kanban_columns %}
+    <div class="purchase-kanban-column" data-status="{{ column.id }}">
+      <header>
+        <strong>{{ column.label }}</strong>
+        <span>{{ column.items|length }}</span>
+      </header>
+      <div class="purchase-kanban-dropzone">
+        {% for item in column.items %}
+        <article
+          class="purchase-kanban-card priority-{{ item.priority }}"
+          draggable="true"
+          data-id="{{ item.id }}"
+          data-kanban-url="{{ url_for('purchases.update_kanban', item_id=item.id) }}"
+        >
+          <strong>{{ item.title }}</strong>
+          <small>{{ item.category or 'Sem categoria' }}</small>
+          <span>R$ {{ item.estimated_value or '-' }}</span>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="data-card">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle purchase-table">
+        <thead>
+          <tr>
+            <th>CHK</th>
+            <th>Titulo</th>
+            <th>Prioridade</th>
+            <th>Status</th>
+            <th>Categoria</th>
+            <th>Prazo</th>
+            <th>Valor estimado</th>
+            <th>Valor medio</th>
+            <th>Faixa busca</th>
+            <th>Link</th>
+            <th>FUNDO</th>
+            <th>Saldo_Fundo</th>
+            <th>Saldo_Fundo_Pos_Compra</th>
+            <th>Acoes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in rows %}
+          {% set quote = quotes.get(item.id) %}
+          {% set fund = funds.get(item.id) %}
+          <tr data-purchase-row="{{ item.id }}">
+            <td>
+              <form method="post" action="{{ url_for('purchases.toggle_bought', item_id=item.id) }}" class="purchase-check-form">
+                <input type="hidden" name="checked" value="{% if item.status == 'comprado' %}1{% else %}0{% endif %}">
+                <input class="form-check-input purchase-check-input" type="checkbox" {% if item.status == 'comprado' %}checked{% endif %}>
+              </form>
+            </td>
+            <td><strong>{{ item.title }}</strong><br><small>{{ item.description or '' }}</small></td>
+            <td><span class="badge text-bg-light">{{ item.priority }}</span></td>
+            <td data-purchase-status>{{ item.status }}</td>
+            <td>{{ item.category or '-' }}</td>
+            <td>{{ item.due_date or 'Nao definida' }}</td>
+            <td>
+              <form method="post" action="{{ url_for('purchases.update_estimated_value', item_id=item.id) }}" class="purchase-value-form">
+                <div class="input-group input-group-sm">
+                  <input class="form-control" type="number" step="0.01" min="0" name="estimated_value" value="{{ item.estimated_value or '' }}">
+                  <button class="btn btn-outline-secondary purchase-save-btn"><i class="bi bi-check2"></i></button>
+                </div>
+              </form>
+            </td>
+            <td data-quote-average>{{ quote.average_price_text if quote else 'Nao disponivel' }}</td>
+            <td data-quote-range>{{ quote.signal if quote else '-' }} {{ quote.status if quote else 'Sem cotacao' }}</td>
+            <td data-quote-link>
+              {% if quote and quote.link %}
+              <a class="btn btn-sm btn-outline-primary" href="{{ quote.link }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir</a>
+              {% else %}
+              <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% set selected_fund = fund.fundo_de_benfeitorias if fund and fund.fundo_de_benfeitorias != 'Fundo nao encontrado' else '' %}
+              <form method="post" action="{{ url_for('purchases.update_fund', item_id=item.id) }}" class="purchase-fund-form">
+                <select class="form-select form-select-sm" name="selected_fund">
+                  <option value="">Selecionar fundo</option>
+                  {% if selected_fund and selected_fund not in fund_options %}
+                  <option value="{{ selected_fund }}" selected>{{ selected_fund }}</option>
+                  {% endif %}
+                  {% for fund_option in fund_options %}
+                  <option value="{{ fund_option }}" {% if fund_option == selected_fund %}selected{% endif %}>{{ fund_option }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+            <td data-fund-balance>{{ fund.Saldo_Fundo if fund else 'Saldo nao encontrado' }}</td>
+            <td>{{ fund.Saldo_Fundo_Pos_Compra if fund else 'Saldo nao encontrado' }}</td>
+            <td>
+              <div class="d-flex gap-2 flex-nowrap">
+                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal{{ item.id }}"><i class="bi bi-pencil"></i></button>
+                <form method="post" action="{{ url_for('purchases.delete', item_id=item.id) }}" onsubmit="return confirm('Excluir esta compra?');">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Excluir</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="14" class="text-center text-muted p-5">Nenhuma compra cadastrada.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+{% for item in rows %}
+<div class="modal fade" id="editModal{{ item.id }}">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{{ url_for('purchases.edit', item_id=item.id) }}" class="modal-content">
+      <div class="modal-header"><h2 class="h4">Editar compra</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body purchase-form-grid">
+        <label class="full">Titulo<input class="form-control" name="title" value="{{ item.title }}" required></label>
+        <label class="full">Descricao<textarea class="form-control" name="description">{{ item.description or '' }}</textarea></label>
+        <label>Prioridade<input class="form-control" name="priority" value="{{ item.priority }}"></label>
+        <label>Status<input class="form-control" name="status" value="{{ item.status }}"></label>
+        <label>Categoria<input class="form-control" name="category" value="{{ item.category or '' }}"></label>
+        <label>Prazo<input class="form-control" type="date" name="due_date" value="{{ item.due_date.isoformat() if item.due_date else '' }}"></label>
+        <label>Valor estimado<input class="form-control" type="number" step="0.01" min="0" name="estimated_value" value="{{ item.estimated_value or '' }}"></label>
+        <label>Fundo<input class="form-control" name="selected_fund" value="{{ item.selected_fund or '' }}"></label>
+      </div>
+      <div class="modal-footer"><button class="btn btn-dark">Salvar</button></div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<div class="modal fade" id="newModal">
+  <div class="modal-dialog modal-lg">
+    <form method="post" class="modal-content">
+      <div class="modal-header"><h2 class="h4">Nova compra</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body purchase-form-grid">
+        <label class="full">Titulo<input class="form-control" name="title" required></label>
+        <label class="full">Descricao<textarea class="form-control" name="description"></textarea></label>
+        <label>Prioridade<input class="form-control" name="priority" value="media"></label>
+        <label>Status<input class="form-control" name="status" value="em_cotacao"></label>
+        <label>Categoria<input class="form-control" name="category"></label>
+        <label>Prazo<input class="form-control" type="date" name="due_date"></label>
+        <label>Valor estimado<input class="form-control" type="number" step="0.01" min="0" name="estimated_value"></label>
+        <label>Fundo<input class="form-control" name="selected_fund"></label>
+      </div>
+      <div class="modal-footer"><button class="btn btn-dark">Salvar</button></div>
+    </form>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('purchases.static', filename='js/purchases.js') }}"></script>
+</body>
+</html>

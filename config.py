@@ -1,7 +1,9 @@
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env", override=False)
 
 
 def normalize_database_url(value):
@@ -23,6 +25,11 @@ class BaseConfig:
     DOCUMENTS_THUMBNAIL_FOLDER = os.getenv("DOCUMENTS_THUMBNAIL_FOLDER", str(BASE_DIR / "instance" / "documentos_thumbs"))
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 10 * 1024 * 1024))
     PURCHASE_SCRAPER_TIMEOUT = float(os.getenv("PURCHASE_SCRAPER_TIMEOUT", 8))
+    PURCHASE_SCRAPER_CACHE_TTL_SECONDS = int(os.getenv("PURCHASE_SCRAPER_CACHE_TTL_SECONDS", 900))
+    PURCHASE_SCRAPER_FAILURE_TTL_SECONDS = int(os.getenv("PURCHASE_SCRAPER_FAILURE_TTL_SECONDS", 120))
+    PURCHASE_SCRAPER_MIN_INTERVAL_SECONDS = float(os.getenv("PURCHASE_SCRAPER_MIN_INTERVAL_SECONDS", 2))
+    # "warn" preserva a compatibilidade com a busca antiga; "block" aplica robots.txt estritamente.
+    PURCHASE_SCRAPER_ROBOTS_MODE = os.getenv("PURCHASE_SCRAPER_ROBOTS_MODE", "warn").strip().lower()
     APP_TIMEZONE = os.getenv("APP_TIMEZONE", "America/Sao_Paulo")
     GUEST_CHECKIN_DB_PATH = os.getenv("GUEST_CHECKIN_DB_PATH", str(BASE_DIR / "instance" / "guest_checkin" / "db.json"))
     GUEST_CHECKIN_ADMIN_PASSWORD = os.getenv("GUEST_CHECKIN_ADMIN_PASSWORD", os.getenv("ADMIN_PASSWORD", "admin123"))

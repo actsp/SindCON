@@ -48,6 +48,18 @@ def test_documents_upload_creates_indexed_document(auth, app, tmp_path):
         assert Path(document.thumbnail_path).exists()
 
 
+def test_documents_page_and_aliases_are_active(auth):
+    response = auth.get("/documentos/")
+    assert response.status_code == 200
+    assert b"Documentos" in response.data
+    assert b"Digitalizar/Enviar" in response.data
+
+    for path in ("/documentos", "/documentacao"):
+        response = auth.get(path, follow_redirects=True)
+        assert response.status_code == 200
+        assert b"Documentos" in response.data
+
+
 def test_documents_api_search_returns_document(auth, app, tmp_path):
     configure_document_paths(app, tmp_path)
     auth.post(

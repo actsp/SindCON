@@ -12,10 +12,34 @@ $ErpPort = if ($env:SINDCON_ERP_PORT) { [int]$env:SINDCON_ERP_PORT } else { 5000
 $CheckInPort = if ($env:CHECKIN_PORT) { [int]$env:CHECKIN_PORT } else { 5050 }
 $CheckInHttps = $env:CHECKIN_HTTPS -eq "1"
 $CheckInScheme = if ($CheckInHttps) { "https" } else { "http" }
-$CheckInDatabasePath = if ($env:CHECKIN_DATABASE_PATH) { $env:CHECKIN_DATABASE_PATH } else { $DefaultDatabasePath }
 $ManagedPorts = @($ErpPort, $CheckInPort, 4000, 5051) | Sort-Object -Unique
 
+function Resolve-CheckInDatabasePath {
+    $ConfiguredPath = if ($env:CHECKIN_DATABASE_PATH) { $env:CHECKIN_DATABASE_PATH } else { $DefaultDatabasePath }
+    $ConfiguredPath = [Environment]::ExpandEnvironmentVariables($ConfiguredPath.Trim('"').Trim("'"))
+
+    if ([string]::IsNullOrWhiteSpace($ConfiguredPath)) {
+        return $DefaultDatabasePath
+    }
+
+    $FullPath = [System.IO.Path]::GetFullPath($ConfiguredPath)
+    $PathRoot = [System.IO.Path]::GetPathRoot($FullPath)
+    if ($PathRoot -and !(Test-Path -LiteralPath $PathRoot)) {
+        Write-Warning "CHECKIN_DATABASE_PATH aponta para uma unidade inexistente ($PathRoot). Usando banco local: $DefaultDatabasePath"
+        return $DefaultDatabasePath
+    }
+
+    return $FullPath
+}
+
+$CheckInDatabasePath = Resolve-CheckInDatabasePath
+
 function Resolve-ProjectPython {
+    $NamedVenvPython = Join-Path $Root "sindcon\Scripts\python.exe"
+    if (Test-Path -LiteralPath $NamedVenvPython) {
+        return $NamedVenvPython
+    }
+
     $VenvPython = Join-Path $Root ".venv\Scripts\python.exe"
     if (Test-Path -LiteralPath $VenvPython) {
         return $VenvPython
@@ -26,7 +50,7 @@ function Resolve-ProjectPython {
         return $PythonCommand.Source
     }
 
-    throw "Python nao encontrado. Crie a virtualenv com: python -m venv .venv"
+    throw "Python nao encontrado. Crie a virtualenv com: py -3.12 -m venv sindcon"
 }
 
 function Invoke-Step {
@@ -79,7 +103,8 @@ function Stop-ManagedPortProcesses {
             }
             $CommandLine = [string]$Process.CommandLine
             $ExecutablePath = [string]$Process.ExecutablePath
-            $IsProjectPython = $ExecutablePath.StartsWith((Join-Path $Root ".venv"), [System.StringComparison]::OrdinalIgnoreCase)
+            $IsProjectPython = $ExecutablePath.StartsWith((Join-Path $Root "sindcon"), [System.StringComparison]::OrdinalIgnoreCase) -or
+                $ExecutablePath.StartsWith((Join-Path $Root ".venv"), [System.StringComparison]::OrdinalIgnoreCase)
             $IsProjectNode = $CommandLine.IndexOf($GuestRoot, [System.StringComparison]::OrdinalIgnoreCase) -ge 0
             $IsProjectCommand = $CommandLine.IndexOf($Root, [System.StringComparison]::OrdinalIgnoreCase) -ge 0
             if ($IsProjectPython -or $IsProjectNode -or $IsProjectCommand) {

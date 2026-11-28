@@ -190,6 +190,12 @@ def validate_purchase_fund_balance(task, fund):
     return {"ok": True}
 
 
+def revert_purchase_balance_before_delete(task):
+    if task.module != "compra":
+        return {"reverted": False}
+    return revert_purchase_movement(task.id)
+
+
 def apply_task_form(task):
     task.title = request.form["title"]
     task.description = request.form.get("description")
@@ -262,9 +268,13 @@ def edit_task(module, task_id):
 @login_required
 def delete_task(module, task_id):
     task = get_task_or_404(module, task_id)
+    balance_result = revert_purchase_balance_before_delete(task)
     db.session.delete(task)
     db.session.commit()
-    flash(f"{MODULE_LABELS[module][:-1]} excluída.", "success")
+    if module == "compra" and balance_result.get("reverted"):
+        flash("Compra excluída e saldo do fundo atualizado em Contas_e_Fundos.db.", "success")
+    else:
+        flash(f"{MODULE_LABELS[module][:-1]} excluída.", "success")
     return redirect(url_for("operations.tasks", module=module))
 
 

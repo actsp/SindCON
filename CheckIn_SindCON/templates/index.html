@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CheckIn_SindCON</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <style>.product-credit{margin:16px auto 24px;padding:0 16px;text-align:center;color:#6b7280;font-size:.78rem;line-height:1.4}</style>
 </head>
 <body>
   <main class="checkin-shell">
@@ -138,6 +139,7 @@
       {% endif %}
     </section>
   </main>
+  <footer class="product-credit">Desenvolvido por: Massaki de O. Igarashi (ACT - SP) (Beta: nov/2026)</footer>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="{{ url_for('static', filename='qrcode_scanner.js') }}"></script>
   <script type="module" src="{{ url_for('static', filename='facial_checkin.js') }}"></script>

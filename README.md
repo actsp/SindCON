@@ -96,21 +96,145 @@ SindCON/
 `-- CHANGELOG.md
 ```
 
+## Preparar o ambiente Python `sindcon`
+
+O ambiente virtual recomendado para este projeto chama-se `sindcon` e deve ficar na raiz do repositorio. Ele isola as dependencias do SindCON_ERP do Python instalado no Windows.
+
+### Windows PowerShell
+
+Abra o PowerShell e execute:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+py -3.12 -m venv sindcon
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\sindcon\Scripts\Activate.ps1
+python --version
+where.exe python
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+O prompt deve passar a mostrar algo semelhante a `(sindcon) PS C:\Users\massa\Documents\SindCON_ERP>`.
+
+Para sair do ambiente:
+
+```powershell
+deactivate
+```
+
+Se o ambiente ja existir, basta ativa-lo novamente:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\sindcon\Scripts\Activate.ps1
+```
+
+### Linux e macOS
+
+```bash
+cd /caminho/para/SindCON_ERP
+python3.12 -m venv sindcon
+source sindcon/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### Configurar o `.env` e o administrador
+
+O arquivo `.env.example` contem os nomes das variaveis. Crie uma copia local que nao sera enviada ao GitHub:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Abra o arquivo `.env` e ajuste pelo menos estas variaveis:
+
+```dotenv
+ADMIN_EMAIL=seu-email-administrador@dominio.com
+ADMIN_PASSWORD=uma-senha-forte-e-exclusiva
+ADMIN_NAME=Administrador
+CONDOMINIUM_NAME=Condominio Principal
+SECRET_KEY=gere-uma-chave-longa-e-secreta
+FACIAL_DATA_KEY=gere-uma-chave-fernet
+```
+
+O arquivo `.env.example` usa placeholders de proposito. Nao coloque sua senha real nele e nunca publique `.env` no GitHub. Para gerar as chaves com o ambiente `sindcon` ativo:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Cole o primeiro resultado em `SECRET_KEY` e o segundo em `FACIAL_DATA_KEY`. Preserve a mesma `FACIAL_DATA_KEY` enquanto existirem dados faciais protegidos; trocar essa chave impede a leitura dos registros antigos.
+
+O comando abaixo cria o administrador se ele ainda nao existir e redefine a senha se o e-mail ja estiver cadastrado:
+
+```powershell
+python -m flask --app app.py create-admin
+```
+
+### Banco, testes e execucao inicial
+
+Com o ambiente `sindcon` ativo e o `.env` configurado:
+
+```powershell
+python -m flask --app app.py db upgrade
+python -m flask --app app.py create-admin
+python -m pytest -q
+python app.py
+```
+
+Acesse `http://localhost:5000`. O banco SQLite local padrao fica em `instance/sindcon.db`. Para criar dados de demonstracao, use somente em ambiente local:
+
+```powershell
+python -m flask --app app.py seed
+```
+
+Esse comando apaga e recria as tabelas do banco configurado. Nao execute `seed` em producao.
+
+### Preparacao para Render gratuito e Supabase
+
+O `render.yaml` usa Docker e espera que `DATABASE_URL` seja informada como segredo no Render. Para o prototipo, configure essa variavel com a string de conexao PostgreSQL do Supabase e execute `flask db upgrade` no primeiro deploy. Nao use SQLite em producao.
+
+O cache temporario das consultas de compras fica na tabela `purchase_quote_cache`, com validade padrao de 15 minutos. O projeto aplica limite de uma consulta a cada dois segundos por processo, verifica o `robots.txt` do site configurado, reaproveita resultados recentes e registra a ultima falha. Ajuste estas variaveis somente se necessário:
+
+```dotenv
+PURCHASE_SCRAPER_TIMEOUT=8
+PURCHASE_SCRAPER_CACHE_TTL_SECONDS=900
+PURCHASE_SCRAPER_FAILURE_TTL_SECONDS=120
+PURCHASE_SCRAPER_MIN_INTERVAL_SECONDS=2
+PURCHASE_SCRAPER_ROBOTS_MODE=warn
+```
+
+O modo `warn` mantém a compatibilidade da busca legada quando o site sinaliza uma restrição no `robots.txt`, registrando um aviso no log. Use `PURCHASE_SCRAPER_ROBOTS_MODE=block` quando a política desejada for interromper consultas proibidas. O `robots.txt` atual do Buscapé sinaliza restrição para URLs de busca com `?q=`; valide autorização, termos de uso e uma fonte/API oficial antes de usar o modo de compatibilidade em produção.
+
+No plano gratuito do Render, o filesystem e efemero. Portanto, uploads de fotos e documentos ainda devem ser direcionados para um armazenamento de objetos, como Supabase Storage, antes de uso comercial. A tabela e o cache ja estao preparados para PostgreSQL; o adapter de arquivos deve ser configurado separadamente e nao deve depender de `instance/uploads` em producao.
+
 ## Executar o SindCON_ERP localmente
 
 Estas instrucoes rodam o ERP principal, ou seja, o sistema completo acessado em `http://localhost:5000`.
+
+O fluxo recomendado acima usa o ambiente `sindcon`. Os comandos antigos que mencionarem `.venv` podem ser substituidos por `sindcon`; manter `.venv` tambem funciona para instalacoes legadas.
 
 No PowerShell:
 
 ```powershell
 cd "C:\Users\massa\Documents\SindCON_ERP"
+.\sindcon\Scripts\Activate.ps1
+Remove-Item Env:\CHECKIN_DATABASE_PATH -ErrorAction SilentlyContinue
+npm run dev
 ```
 
 ### Subir todos os servidores com um unico comando
 
-Depois de criar a virtualenv e instalar as dependencias Python, voce pode subir o ERP principal e o app `CheckIn_SindCON` juntos usando apenas:
+Depois de criar a virtualenv e instalar as dependencias Python, voce pode subir o ERP principal e o app `CheckIn_SindCON` juntos usando:
 
 ```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+.\sindcon\Scripts\Activate.ps1
+Remove-Item Env:\CHECKIN_DATABASE_PATH -ErrorAction SilentlyContinue
 npm run dev
 ```
 
@@ -154,6 +278,35 @@ npm run dev
 ```
 
 Para encerrar os servidores, pressione `Ctrl+C` no mesmo terminal.
+
+### Limpar cache e garantir que a versao nova foi carregada
+
+Quando uma alteracao de codigo nao aparecer no navegador, ou parecer que o sistema ainda esta executando uma versao antiga, faca este procedimento:
+
+1. Pare o servidor atual pressionando `Ctrl+C` no terminal onde o `npm run dev` esta rodando.
+2. Inicie novamente o projeto:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+npm run dev
+```
+
+3. No navegador, atualize a pagina ignorando o cache:
+   - Chrome/Edge no Windows: `Ctrl + F5`;
+   - ou abra o sistema em uma janela anonima.
+
+Se ainda houver comportamento antigo, limpe os caches locais do Python e do pytest:
+
+```powershell
+cd "C:\Users\massa\Documents\SindCON_ERP"
+python -c "from pathlib import Path; import shutil; root=Path('.').resolve(); [shutil.rmtree(p, ignore_errors=True) for p in root.rglob('__pycache__')]; shutil.rmtree(root/'.pytest_cache', ignore_errors=True); [p.unlink() for p in root.rglob('*.pyc') if '.venv' not in p.parts]"
+```
+
+Depois rode novamente:
+
+```powershell
+npm run dev
+```
 
 Se precisar trocar portas temporariamente:
 

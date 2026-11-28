@@ -1,0 +1,127 @@
+:root {
+  --documents-blue: #173b7a;
+  --documents-border: #dbe3ee;
+  --documents-bg: #f4f7fb;
+}
+
+body {
+  background: var(--documents-bg);
+  color: #12283e;
+}
+
+.page-title {
+  color: var(--documents-blue);
+  font-weight: 800;
+}
+
+.documents-card,
+.documents-kpi {
+  background: #fff;
+  border: 1px solid var(--documents-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(18, 40, 62, 0.06);
+}
+
+.documents-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.documents-kpi {
+  padding: 16px;
+}
+
+.documents-kpi span {
+  display: block;
+  color: #64748b;
+  font-size: 0.88rem;
+}
+
+.documents-kpi strong {
+  display: block;
+  font-size: 1.4rem;
+}
+
+.documents-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 180px 180px auto;
+  gap: 8px;
+}
+
+.documents-table code {
+  white-space: nowrap;
+}
+
+.documents-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+}
+
+.documents-meta dt {
+  color: #64748b;
+}
+
+.documents-meta dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.documents-tag-cloud {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+}
+
+.documents-tag-cloud li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--documents-border);
+  background: #f8fafc;
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.documents-tag-cloud a {
+  text-decoration: none;
+  font-weight: 700;
+  color: var(--documents-blue);
+}
+
+.documents-tag-cloud span {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #d8b346;
+  color: #12283e;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.documents-tag-cloud [data-weight="10"] {
+  font-size: 1.24rem;
+}
+
+.documents-tag-cloud [data-weight="9"],
+.documents-tag-cloud [data-weight="8"] {
+  font-size: 1.14rem;
+}
+
+.documents-tag-cloud [data-weight="1"],
+.documents-tag-cloud [data-weight="2"] {
+  font-size: 0.88rem;
+}
+
+@media (max-width: 900px) {
+  .documents-kpi-grid,
+  .documents-toolbar {
+    grid-template-columns: 1fr;
+  }
+}

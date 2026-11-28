@@ -1,0 +1,33 @@
+:root {
+  --ocr-blue: #173b7a;
+  --ocr-border: #dbe3ee;
+  --ocr-bg: #f4f7fb;
+}
+
+body {
+  background: var(--ocr-bg);
+  color: #12283e;
+}
+
+.page-title {
+  color: var(--ocr-blue);
+  font-weight: 800;
+}
+
+.ocr-card {
+  background: #fff;
+  border: 1px solid var(--ocr-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(18, 40, 62, 0.06);
+}
+
+.ocr-textarea {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  white-space: pre;
+}
+
+table code {
+  white-space: nowrap;
+}

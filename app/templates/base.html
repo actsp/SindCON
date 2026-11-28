@@ -22,10 +22,12 @@
   {% set nav_index = 2 %}
 {% elif endpoint.startswith('documents.') %}
   {% set nav_index = 3 %}
-{% elif endpoint.startswith('maintenance.') %}
+{% elif endpoint.startswith('leitor_ocr.') %}
   {% set nav_index = 4 %}
-{% elif endpoint.startswith('reports.') or endpoint.startswith('admin.') %}
+{% elif endpoint.startswith('maintenance.') %}
   {% set nav_index = 5 %}
+{% elif endpoint.startswith('reports.') or endpoint.startswith('admin.') %}
+  {% set nav_index = 6 %}
 {% endif %}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
@@ -46,7 +48,7 @@
     <a href="{{ url_for('third_parties.index') }}"><i class="bi bi-person-vcard"></i>Terceiros</a>
     <a href="{{ url_for('waste_management.index') }}"><i class="bi bi-recycle"></i>Gestão de Resíduos</a>
     <a href="{{ url_for('operations.agenda') }}"><i class="bi bi-calendar3"></i>Agenda</a>
-    <a href="{{ url_for('leitor_ocr.index') }}"><i class="bi bi-file-earmark-text"></i>Leitor_OCR</a>
+    <a href="{{ url_for('leitor_ocr.index') }}"><img class="nav-module-icon" src="{{ url_for('static', filename='img/icone_ocr_ai.jpg') }}" alt="" aria-hidden="true">Leitor_OCR</a>
     <a href="{{ url_for('documents.index') }}"><i class="bi bi-folder2-open"></i>Documentos</a>
     {% if current_user.role in ['superadmin','sindico'] %}
     <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock"></i>Administração</a>
@@ -74,6 +76,7 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
+<footer class="app-attribution" role="contentinfo">{{ product_credit }}</footer>
 {% if current_user.is_authenticated %}
 <div class="tabbar-shell" data-bottom-tabbar>
   <input class="tabbar-state" id="tabbar-1" name="tabbar-state" type="radio" {% if nav_index == 1 %}checked{% endif %}>
@@ -81,6 +84,7 @@
   <input class="tabbar-state" id="tabbar-3" name="tabbar-state" type="radio" {% if nav_index == 3 %}checked{% endif %}>
   <input class="tabbar-state" id="tabbar-4" name="tabbar-state" type="radio" {% if nav_index == 4 %}checked{% endif %}>
   <input class="tabbar-state" id="tabbar-5" name="tabbar-state" type="radio" {% if nav_index == 5 %}checked{% endif %}>
+  <input class="tabbar-state" id="tabbar-6" name="tabbar-state" type="radio" {% if nav_index == 6 %}checked{% endif %}>
   <nav class="animated-tabbar" aria-label="Navegação inferior principal">
     <a class="tabbar-item" href="{{ url_for('main.dashboard') }}" aria-label="Início">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
@@ -92,7 +96,11 @@
     </a>
     <a class="tabbar-item" href="{{ url_for('documents.index') }}" aria-label="Documentacao">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2h5.5A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 12h8M8 16h6"/></svg>
-      <span>Documentacao</span>
+      <span>Documentos</span>
+    </a>
+    <a class="tabbar-item" href="{{ url_for('leitor_ocr.index') }}" aria-label="Leitor OCR">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M9 13h6M9 17h4"/><path d="M4 8v10"/></svg>
+      <span>OCR</span>
     </a>
     <a class="tabbar-item" href="{{ url_for('maintenance.list_orders') }}" aria-label="Manutencao">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5 5L4 17v3h3l5.7-5.7a4 4 0 0 0 5-5l-2.8 2.8-3-3z"/></svg>

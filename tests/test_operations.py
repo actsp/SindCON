@@ -215,6 +215,8 @@ def test_purchase_check_column_toggles_bought_status(auth, app, monkeypatch):
     assert r.status_code == 200
     assert b"<th>CHK</th>" in r.data
     assert f"/operacoes/tarefas/compra/{task_id}/comprado".encode() in r.data
+    assert f"/operacoes/tarefas/compra/{task_id}/excluir".encode() in r.data
+    assert b"> Excluir" in r.data
 
     r = auth.post(
         f"/operacoes/tarefas/compra/{task_id}/comprado",
@@ -640,6 +642,57 @@ def test_delete_administrative_demand(auth, app):
 
     r = auth.post(f"/operacoes/tarefas/demanda/{task_id}/excluir", follow_redirects=True)
     assert r.status_code == 200
+
+    with app.app_context():
+        assert db.session.get(GenericTask, task_id) is None
+
+
+def test_delete_bought_purchase_reverts_fund_balance(auth, app, monkeypatch, tmp_path):
+    from app.leitor_ocr import contas_fundos_db
+    from app.extensions import db
+    from app.models import GenericTask
+
+    db_path = tmp_path / "Contas_e_Fundos.db"
+    monkeypatch.setattr(contas_fundos_db, "contas_fundos_db_path", lambda: db_path)
+    contas_fundos_db.save_grupos_saldo(
+        "boleto.pdf",
+        {
+            "fundo_de_benfeitorias": {
+                "texto": "FUNDO DE BENFEITORIAS",
+                "valor": "1.270,15",
+                "linha": "FUNDO DE BENFEITORIAS 1.270,15",
+            }
+        },
+    )
+
+    with app.app_context():
+        task = GenericTask(
+            condominium_id=1,
+            module="compra",
+            title="Porta de vidro",
+            priority="media",
+            status="em_cotacao",
+            estimated_value="100.00",
+            selected_fund="fundo_de_benfeitorias",
+        )
+        db.session.add(task)
+        db.session.commit()
+        task_id = task.id
+
+    r = auth.post(
+        f"/operacoes/tarefas/compra/{task_id}/comprado",
+        data={"checked": "1"},
+    )
+    assert r.status_code == 200
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.170,15"
+
+    r = auth.post(
+        f"/operacoes/tarefas/compra/{task_id}/excluir",
+        follow_redirects=True,
+    )
+    assert r.status_code == 200
+    assert "Compra excluída e saldo do fundo atualizado".encode("utf-8") in r.data
+    assert contas_fundos_db.latest_saldos_fundos()["fundo_de_benfeitorias"] == "1.270,15"
 
     with app.app_context():
         assert db.session.get(GenericTask, task_id) is None
