@@ -18,7 +18,7 @@ from sqlalchemy import or_
 from ..analytics import dashboard_chart_data
 from ..extensions import db
 from ..models import GenericTask, Incident, WorkOrder
-from ..pdf_utils import NumberedCanvas
+from ..pdf_utils import NumberedCanvas, draw_brand_logo
 from ..timezone import local_now
 
 reports_bp = Blueprint("reports", __name__)
@@ -277,16 +277,19 @@ def work_orders_pdf():
     buffer = BytesIO()
     pdf = NumberedCanvas(buffer, pagesize=A4)
     width, height = A4
-    y = height - 50
     period_label = f"Período: {start.strftime('%d/%m/%Y')} a {end.strftime('%d/%m/%Y')}"
     pdf.setTitle(MAINTENANCE_REPORT_TITLE)
-    pdf.setFont("Helvetica-Bold", 18)
-    pdf.drawCentredString(width / 2, y, MAINTENANCE_REPORT_TITLE)
-    y -= 18
+    logo_size = 34
+    logo_y = height - 78
+    draw_brand_logo(pdf, (width - logo_size) / 2, logo_y, logo_size)
+    title_y = logo_y - 18
+    pdf.setFont("Helvetica-Bold", 14)
+    pdf.drawCentredString(width / 2, title_y, MAINTENANCE_REPORT_TITLE)
+    subtitle_y = title_y - 18
     pdf.setFont("Helvetica", 9)
-    pdf.drawCentredString(width / 2, y, period_label)
+    pdf.drawCentredString(width / 2, subtitle_y, period_label)
 
-    y -= 225
+    y = subtitle_y - 225
     large_chart_width = 360
     large_chart_height = 210
     large_chart_x = (width - large_chart_width) / 2

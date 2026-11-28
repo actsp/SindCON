@@ -4,7 +4,8 @@ const CORE_ASSETS = [
   "/manifest.json",
   "/static/css/app.css",
   "/static/js/app.js",
-  "/static/img/logo_SindCON.jpg",
+  "/static/img/logo_SindCON_icon.png",
+  "/static/img/logo_SindCON.png",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png"
 ];

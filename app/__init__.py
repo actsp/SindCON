@@ -9,7 +9,7 @@ from .branding import PRODUCT_CREDIT
 def create_app(config_object=BaseConfig):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_object)
-    app.context_processor(lambda: {"product_credit": PRODUCT_CREDIT})
+    app.context_processor(lambda: {"product_credit": PRODUCT_CREDIT, "app_version": get_version()})
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)

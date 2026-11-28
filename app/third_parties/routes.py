@@ -14,7 +14,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from ..extensions import db
 from ..models import Condominium, FacialAccessLog, FacialGuest, Supplier, ThirdPartyCheckIn, ThirdPartyWorker
-from ..pdf_utils import NumberedCanvas
+from ..pdf_utils import NumberedCanvas, pdf_logo_flowable
 from ..timezone import local_now
 from .facial_repository import delete_facial_guest, find_any_facial_guest_by_public_id
 from .guest_checkin.controllers import register_guest_checkin_routes
@@ -492,12 +492,16 @@ def report_pdf():
         bottomMargin=24,
     )
     styles = getSampleStyleSheet()
-    elements = [
+    elements = []
+    logo = pdf_logo_flowable()
+    if logo:
+        elements.append(logo)
+    elements.extend([
         Paragraph("Relatorio de Terceiros Trabalhando", styles["Title"]),
         Paragraph(f"Condominio: {condominium.name}", styles["Normal"]),
         Paragraph(f"Periodo: {start_date.strftime('%d/%m/%Y')} a {end_date.strftime('%d/%m/%Y')}", styles["Normal"]),
         Spacer(1, 12),
-    ]
+    ])
     table_data = [[
         "Data",
         "Prestador",

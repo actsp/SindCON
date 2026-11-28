@@ -40,7 +40,7 @@ Plataforma comercial, modular e responsiva para gestao operacional e manutencao 
 
 ## Versionamento
 
-A versao atual do projeto fica em `VERSION` e o historico em `CHANGELOG.md`.
+A versao atual do projeto fica em `VERSION` e o historico em `CHANGELOG.md`. O formato adotado e SemVer (`MAJOR.MINOR.PATCH`), portanto varias versoes podem ser publicadas na mesma data incrementando o `PATCH`.
 
 O endpoint `GET /api/health` retorna a versao ativa:
 
@@ -48,11 +48,19 @@ O endpoint `GET /api/health` retorna a versao ativa:
 {
   "status": "ok",
   "application": "SindCON",
-  "version": "1.0.0"
+  "version": "1.0.2"
 }
 ```
 
-Em producao, a variavel `APP_VERSION` pode sobrescrever o valor do arquivo `VERSION`.
+Em producao, a variavel `APP_VERSION` pode sobrescrever o valor do arquivo `VERSION`. No Blueprint do Render, ela nao e fixada, permitindo que o arquivo `VERSION` seja usado automaticamente.
+
+Para criar novas versoes pelo PowerShell:
+
+```powershell
+.\scripts\release.ps1 -Bump patch -Push
+```
+
+O comando cria a proxima versao e sua tag Git. Exemplos de varias releases no mesmo dia: `v1.0.2`, `v1.0.3` e `v1.0.4`. Para evolucoes maiores, use `-Bump minor` ou `-Bump major`.
 
 ## Estrutura do projeto
 

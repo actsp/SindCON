@@ -13,8 +13,6 @@ services:
         value: production
       - key: APP_TIMEZONE
         value: America/Sao_Paulo
-      - key: APP_VERSION
-        value: 1.0.0
       - key: UPLOAD_FOLDER
         value: /opt/render/project/src/instance/uploads
       - key: TESSERACT_CMD

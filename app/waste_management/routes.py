@@ -16,7 +16,7 @@ from sqlalchemy import inspect, text
 
 from ..extensions import db
 from ..models import Condominium, WasteCircularTransfer, WasteRecord
-from ..pdf_utils import NumberedCanvas
+from ..pdf_utils import NumberedCanvas, pdf_logo_flowable
 from ..timezone import local_now
 
 waste_management_bp = Blueprint("waste_management", __name__)
@@ -364,12 +364,16 @@ def report_pdf():
         bottomMargin=28,
     )
     styles = getSampleStyleSheet()
-    elements = [
+    elements = []
+    logo = pdf_logo_flowable()
+    if logo:
+        elements.append(logo)
+    elements.extend([
         Paragraph("Gestão de Resíduos", styles["Title"]),
         Paragraph(f"Condominio: {condominium.name}", styles["Normal"]),
         Paragraph(f"Periodo: {start.strftime('%d/%m/%Y')} a {end.strftime('%d/%m/%Y')}", styles["Normal"]),
         Spacer(1, 14),
-    ]
+    ])
     table_data = [["Descricao", "QTD", "Finalidade"]]
     cell_style = styles["BodyText"]
     for row in rows:

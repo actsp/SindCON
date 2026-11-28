@@ -5,17 +5,19 @@
   <div class="card login-card shadow-lg border-0">
     <div class="card-body p-4">
       <div class="text-center mb-4">
-        <img class="brand-logo" src="{{ url_for('static', filename='img/logo_SindCON.jpg') }}" alt="SindCON">
-        <h2 class="brand-title mt-3">SindCON</h2>
-        <p class="text-muted">Gestão operacional de condomínios</p>
+        <img class="brand-logo" src="{{ url_for('static', filename='img/logo_SindCON.png') }}" alt="SindCON">
+        <h2 class="brand-title mt-3">Gestão operacional de condomínios</h2>
       </div>
       <form method="post">
         {{ form.hidden_tag() }}
         <div class="form-floating mb-3">{{ form.email(class="form-control", placeholder="E-mail") }}{{ form.email.label() }}</div>
         <div class="form-floating mb-3">{{ form.password(class="form-control", placeholder="Senha") }}{{ form.password.label() }}</div>
-        {{ form.submit(class="btn btn-success w-100 btn-lg") }}
+        {{ form.submit(class="btn login-submit w-100 btn-lg") }}
       </form>
-      <div class="demo-box mt-3">Projeto em fase de testes; sujeito a instabilidades e atualizações frequentes!</div>
+      <div class="demo-box mt-3">
+        Projeto em fase de testes; sujeito a instabilidades e atualizações!
+        <small class="d-block mt-2 text-muted">Versão {{ app_version }}</small>
+      </div>
     </div>
   </div>
 </div>

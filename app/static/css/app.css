@@ -1,8 +1,8 @@
 :root{--navy:#173b7a;--blue:#2456a6;--green:#35a64a;--bg:#f5f7fb}
 body{background:var(--bg);color:#243041}.app-header{background:linear-gradient(90deg,#173b7a,#284f9a)}
-.app-logo{width:38px;height:38px;border-radius:8px;object-fit:contain;background:white;padding:3px}
-.brand-logo{width:120px;max-width:65%;height:auto;object-fit:contain}
-.brand-title{color:var(--navy);font-weight:800}.login-shell{min-height:75vh;display:grid;place-items:center}.login-card{width:min(100%,480px)}
+.app-logo{width:38px;height:38px;border-radius:8px;object-fit:contain;background:transparent;padding:0}
+.brand-logo{width:180px;max-width:70%;height:auto;object-fit:contain}
+.brand-title{color:var(--navy);font-weight:800}.login-submit{background:#4b43d7;border-color:#4b43d7;color:#fff;font-weight:700}.login-submit:hover,.login-submit:focus{background:#3e37bd;border-color:#3e37bd;color:#fff}.login-shell{min-height:75vh;display:grid;place-items:center}.login-card{width:min(100%,480px)}
 .demo-box{background:#eef3fb;border-radius:12px;padding:12px;font-size:.9rem}
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;height:74px;background:white;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #ddd;z-index:1050}
 .bottom-nav a{color:#48515d;text-decoration:none;display:flex;flex-direction:column;align-items:center;font-size:.75rem}.bottom-nav i{font-size:1.45rem}

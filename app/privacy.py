@@ -6,6 +6,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
+from .pdf_utils import NumberedCanvas, pdf_logo_flowable
+
 
 FACIAL_CONSENT_VERSION = "LGPD-FACIAL-1.0"
 
@@ -16,11 +18,15 @@ def facial_lgpd_pdf():
     styles = getSampleStyleSheet()
     body = styles["BodyText"]
     body.alignment = 4
-    elements = [
+    elements = []
+    logo = pdf_logo_flowable()
+    if logo:
+        elements.append(logo)
+    elements.extend([
         Paragraph("Termo de Consentimento para Cadastro Facial", styles["Title"]),
         Paragraph(f"Versao: {FACIAL_CONSENT_VERSION}", styles["Normal"]),
         Spacer(1, 14),
-    ]
+    ])
     paragraphs = [
         "Autorizo o SindCON a coletar e tratar minha imagem facial, nome, e-mail e CPF para fins de identificacao, controle de acesso, check-in, check-out, auditoria de seguranca e rastreabilidade operacional relacionada ao condominio ou empresa contratante.",
         "Declaro estar ciente de que a imagem facial e dado pessoal sensivel nos termos da Lei Geral de Protecao de Dados Pessoais (LGPD), Lei nº 13.709/2018, e que seu uso deve ocorrer apenas para as finalidades informadas neste termo.",
@@ -31,6 +37,6 @@ def facial_lgpd_pdf():
     for paragraph in paragraphs:
         elements.append(Paragraph(paragraph, body))
         elements.append(Spacer(1, 10))
-    document.build(elements)
+    document.build(elements, canvasmaker=NumberedCanvas)
     buffer.seek(0)
     return buffer
