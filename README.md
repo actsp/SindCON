@@ -903,15 +903,19 @@ No Web Service `sindcon`, em `Environment`, configure:
 | `APP_TIMEZONE` | `America/Sao_Paulo` |
 
 O `CHECKIN_DATABASE_URL` nao precisa ser criado no Render: por padrao, o codigo faz fallback para `DATABASE_URL`.
-Nao informe `/app/instance/sindcon.db` em nenhuma variavel de producao. Depois de salvar as variaveis, execute no
-Shell do Render:
+Nao informe `/app/instance/sindcon.db` em nenhuma variavel de producao. No plano gratuito, nao e necessario abrir
+Shell: o `Dockerfile` executa automaticamente as migrations e cria o administrador a cada novo deploy antes de
+iniciar o servico.
 
-```bash
-python -m flask --app app.py db upgrade
-python -m flask --app app.py current
+No painel do Render, abra `Logs` e confirme as mensagens:
+
+```text
+[SindCON] Aplicando migrations no PostgreSQL configurado...
+[SindCON] Garantindo usuario administrador...
+[SindCON] Iniciando ERP e CheckIn em wsgi:app...
 ```
 
-O resultado de `current` deve indicar a revisao mais recente. Em seguida, faca um novo deploy e teste:
+Em seguida, faca um novo deploy e teste:
 
 ```text
 https://sindcon.actsp.com.br/CheckIn_SindCON/

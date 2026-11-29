@@ -17,4 +17,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 RUN mkdir -p instance/uploads
 EXPOSE 5000
-CMD ["sh","-c","flask --app app.py db upgrade && flask --app app.py create-admin && gunicorn --bind 0.0.0.0:${PORT:-5000} --workers ${GUNICORN_WORKERS:-2} --timeout ${GUNICORN_TIMEOUT:-120} wsgi:app"]
+CMD ["sh","-c","set -e; echo '[SindCON] Aplicando migrations no PostgreSQL configurado...'; python -m flask --app app.py db upgrade; echo '[SindCON] Garantindo usuario administrador...'; python -m flask --app app.py create-admin; echo '[SindCON] Iniciando ERP e CheckIn em wsgi:app...'; exec gunicorn --bind 0.0.0.0:${PORT:-5000} --workers ${GUNICORN_WORKERS:-2} --timeout ${GUNICORN_TIMEOUT:-120} wsgi:app"]

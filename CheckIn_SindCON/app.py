@@ -16,7 +16,7 @@ except ImportError:  # pragma: no cover - dependency is installed in production
     psycopg = None
     dict_row = None
 
-from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Flask, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
 import cv2
 import numpy as np
 
@@ -808,13 +808,29 @@ def find_facial_guest_by_id(guest_id):
 
 
 def public_facial_guest(guest):
+    photo_error = None
+    protected_photo = guest.get("photo_protected") or guest.get("photo") or ""
+    try:
+        photo = unprotect_text(protected_photo)
+    except Exception:
+        current_app.logger.exception(
+            "Nao foi possivel descriptografar a foto facial do convidado %s. "
+            "Verifique se FACIAL_DATA_KEY e a mesma usada no cadastro.",
+            guest.get("public_id") or guest.get("id"),
+        )
+        photo = ""
+        photo_error = (
+            "Nao foi possivel descriptografar uma foto facial. "
+            "Confirme se FACIAL_DATA_KEY no Render e a mesma usada no cadastro ou recadastre a foto."
+        )
     return {
         "id": guest.get("public_id") or guest.get("id"),
         "name": guest.get("name"),
         "email": guest.get("email"),
         "cpf": guest.get("cpf"),
         "worker_id": guest.get("worker_id"),
-        "photo": unprotect_text(guest.get("photo_protected") or guest.get("photo") or ""),
+        "photo": photo,
+        "photoError": photo_error,
         "consentAccepted": bool(guest.get("consent_accepted")),
         "consentVersion": guest.get("consent_version"),
         "createdAt": guest.get("createdAt"),

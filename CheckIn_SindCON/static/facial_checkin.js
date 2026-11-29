@@ -89,6 +89,8 @@ async function loadGuestBase() {
     throw new Error(payload.error || `Nao foi possivel carregar a base facial (HTTP ${response.status}).`);
   }
   const guests = payload.guests || [];
+  const photoError = guests.find((guest) => guest.photoError)?.photoError;
+  if (photoError) throw new Error(photoError);
   const loaded = [];
   await loadModels();
 
