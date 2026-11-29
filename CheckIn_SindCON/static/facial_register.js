@@ -137,7 +137,10 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json();
+      const contentType = response.headers.get("content-type") || "";
+      const result = contentType.includes("application/json")
+        ? await response.json()
+        : { error: `O servidor retornou uma pagina HTML em vez de JSON (HTTP ${response.status}). Verifique a rota do CheckIn no Render.` };
       if (!response.ok || !result.ok) {
         throw new Error(result.error || "Nao foi possivel salvar a foto facial.");
       }
