@@ -9,6 +9,13 @@ from math import ceil
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:  # pragma: no cover - dependency is installed in production
+    psycopg = None
+    dict_row = None
+
 from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, url_for
 import cv2
 import numpy as np
@@ -35,7 +42,12 @@ class DatabaseUnavailable(RuntimeError):
 def create_app(database_path=None, guest_db_path=None):
     app = Flask(__name__)
     app.secret_key = os.getenv("CHECKIN_SECRET_KEY", os.getenv("SECRET_KEY", "checkin-dev-secret"))
-    app.config["DATABASE_PATH"] = str(resolve_database_path(database_path))
+    configured_url = configured_database_url()
+    app.config["DATABASE_PATH"] = (
+        "DATABASE_URL (PostgreSQL/Supabase)"
+        if configured_url and is_postgres_url(configured_url)
+        else str(resolve_database_path(database_path))
+    )
     app.config["GUEST_CHECKIN_AUTH_TOKEN"] = os.getenv("GUEST_CHECKIN_AUTH_TOKEN", os.getenv("AUTH_TOKEN", "local-dev-token"))
 
     @app.get("/")
@@ -236,6 +248,26 @@ def is_placeholder_database_path(value):
 
 
 def get_connection():
+    configured_url = configured_database_url()
+    if configured_url and is_postgres_url(configured_url):
+        if psycopg is None:
+            raise DatabaseUnavailable(
+                "A dependencia psycopg nao esta instalada. Reinstale requirements.txt antes de iniciar o CheckIn."
+            )
+        try:
+            return PostgresConnection(normalize_postgres_url(configured_url))
+        except Exception as exc:
+            raise DatabaseUnavailable(
+                "Nao foi possivel conectar ao PostgreSQL/Supabase configurado em DATABASE_URL. "
+                "Confira a Session pooler IPv4, usuario, senha, banco e porta."
+            ) from exc
+
+    if os.getenv("FLASK_ENV", "").lower() == "production":
+        raise DatabaseUnavailable(
+            "DATABASE_URL nao foi configurada no ambiente de producao. "
+            "Informe a conexao PostgreSQL do Supabase no Render; o CheckIn nao usa sindcon.db em producao."
+        )
+
     path = Path(create_app_context_database_path())
     if not path.parent.exists():
         raise DatabaseUnavailable(
@@ -260,10 +292,22 @@ def get_connection():
 
 def ensure_required_tables(connection, path):
     required = {"third_party_workers", "third_party_checkins"}
-    rows = connection.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?)",
-        tuple(required),
-    ).fetchall()
+    if isinstance(connection, PostgresConnection):
+        rows = connection.execute(
+            """
+            SELECT table_name AS name
+            FROM information_schema.tables
+            WHERE table_schema = ?
+              AND table_name IN (?, ?, ?, ?)
+            """,
+            ("public", "third_party_workers", "third_party_checkins", "facial_guests", "facial_access_logs"),
+        ).fetchall()
+        required.update({"facial_guests", "facial_access_logs"})
+    else:
+        rows = connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?)",
+            tuple(required),
+        ).fetchall()
     found = {row["name"] for row in rows}
     missing = sorted(required - found)
     if missing:
@@ -271,8 +315,47 @@ def ensure_required_tables(connection, path):
             f"O banco {path} nao possui as tabelas necessarias: {', '.join(missing)}. "
             "Abra o SindCON_ERP e rode .\\.venv\\Scripts\\python.exe -m flask --app app.py db upgrade."
         )
-    ensure_checkin_observation_column(connection)
-    ensure_facial_tables(connection)
+    if not isinstance(connection, PostgresConnection):
+        ensure_checkin_observation_column(connection)
+        ensure_facial_tables(connection)
+
+
+class PostgresConnection:
+    """Small compatibility wrapper for the CheckIn module's SQLite-style API."""
+
+    def __init__(self, url):
+        self._connection = psycopg.connect(url, row_factory=dict_row)
+
+    def execute(self, query, params=()):
+        # The legacy CheckIn queries use SQLite's positional '?' placeholders.
+        return self._connection.execute(str(query).replace("?", "%s"), params or ())
+
+    def commit(self):
+        self._connection.commit()
+
+    def rollback(self):
+        self._connection.rollback()
+
+    def close(self):
+        self._connection.close()
+
+
+def configured_database_url():
+    return (os.getenv("CHECKIN_DATABASE_URL") or os.getenv("DATABASE_URL") or "").strip()
+
+
+def is_postgres_url(value):
+    normalized = str(value or "").lower()
+    return normalized.startswith(("postgres://", "postgresql://", "postgresql+psycopg://"))
+
+
+def normalize_postgres_url(value):
+    normalized = str(value).strip()
+    if normalized.startswith("postgresql+psycopg://"):
+        return "postgresql://" + normalized.split("://", 1)[1]
+    if normalized.startswith("postgres://"):
+        return "postgresql://" + normalized.split("://", 1)[1]
+    return normalized
 
 
 def ensure_checkin_observation_column(connection):

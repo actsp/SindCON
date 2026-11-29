@@ -430,11 +430,16 @@ Ele fica em:
 C:\Users\massa\Documents\SindCON_ERP\CheckIn_SindCON
 ```
 
-Por padrao, ele usa o mesmo banco do ERP:
+Em desenvolvimento local, ele usa o mesmo banco SQLite do ERP:
 
 ```text
 C:\Users\massa\Documents\SindCON_ERP\instance\sindcon.db
 ```
+
+Em producao, o CheckIn nao procura `instance/sindcon.db`. Ele usa `CHECKIN_DATABASE_URL` quando essa variavel
+estiver definida; caso contrario, reutiliza `DATABASE_URL`. Portanto, no Render, informe a mesma conexao
+PostgreSQL/Supabase usada pelo ERP. As tabelas `third_party_workers`, `third_party_checkins`, `facial_guests` e
+`facial_access_logs` devem existir no Supabase e ser criadas pelas migrations do ERP.
 
 Antes de abrir o Check-In, garanta que o ERP ja teve as migrations aplicadas:
 
@@ -496,6 +501,16 @@ $env:CHECKIN_DATABASE_PATH="D:\Bancos\SindCON\sindcon.db"
 ```
 
 Nao copie literalmente `C:\caminho\para\sindcon.db`; esse texto e apenas exemplo de caminho.
+
+Para testar localmente contra o PostgreSQL/Supabase, use a URL real somente na sessao atual do PowerShell e nunca
+a grave no Git:
+
+```powershell
+$env:DATABASE_URL="postgresql://USUARIO:SENHA@HOST:6543/postgres?sslmode=require"
+Remove-Item Env:\CHECKIN_DATABASE_PATH -ErrorAction SilentlyContinue
+.\.venv\Scripts\python.exe -m flask --app app.py db upgrade
+.\.venv\Scripts\python.exe run_combined.py
+```
 
 Para usar outra porta:
 
@@ -872,6 +887,40 @@ Para executar localmente com o mesmo comportamento do Render:
 ```
 
 No Render, o Docker utiliza `wsgi:app`, portanto o mesmo dominio pode atender o ERP e o CheckIn sem abrir uma segunda porta publica.
+
+### CheckIn no Render usando o Supabase
+
+No Web Service `sindcon`, em `Environment`, configure:
+
+| Variavel | Valor |
+|---|---|
+| `DATABASE_URL` | URL **Session pooler IPv4** do Supabase, com `sslmode=require` |
+| `CHECKIN_DATABASE_URL` | Opcional; use a mesma URL somente se quiser explicitar a conexao do CheckIn |
+| `FACIAL_DATA_KEY` | Chave longa e secreta para proteger fotos faciais |
+| `SECRET_KEY` | Chave longa e secreta da sessao Flask |
+| `ADMIN_EMAIL` | E-mail do administrador |
+| `ADMIN_PASSWORD` | Senha forte do administrador |
+| `APP_TIMEZONE` | `America/Sao_Paulo` |
+
+O `CHECKIN_DATABASE_URL` nao precisa ser criado no Render: por padrao, o codigo faz fallback para `DATABASE_URL`.
+Nao informe `/app/instance/sindcon.db` em nenhuma variavel de producao. Depois de salvar as variaveis, execute no
+Shell do Render:
+
+```bash
+python -m flask --app app.py db upgrade
+python -m flask --app app.py current
+```
+
+O resultado de `current` deve indicar a revisao mais recente. Em seguida, faca um novo deploy e teste:
+
+```text
+https://sindcon.actsp.com.br/CheckIn_SindCON/
+https://sindcon.actsp.com.br/CheckIn_SindCON/cadastro-facial
+https://sindcon.actsp.com.br/api/health
+```
+
+Se aparecer novamente `Banco nao encontrado: /app/instance/sindcon.db`, a nova imagem ainda nao foi publicada ou a
+variavel `FLASK_ENV`/`DATABASE_URL` nao chegou ao Web Service. Confira o commit do deploy e a tela `Environment`.
 
 ### Teste do semaforo operacional de manutencao
 
