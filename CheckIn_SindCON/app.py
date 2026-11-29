@@ -743,8 +743,8 @@ def upsert_facial_guest(payload):
                 """
                 UPDATE facial_guests
                 SET updated_at = ?, worker_id = ?, name = ?, email = ?, cpf = ?, photo_protected = ?,
-                    consent_accepted = 1, consent_version = ?, consent_ip_address = ?,
-                    consent_user_agent = ?, active = 1, deleted_at = NULL
+                    consent_accepted = TRUE, consent_version = ?, consent_ip_address = ?,
+                    consent_user_agent = ?, active = TRUE, deleted_at = NULL
                 WHERE id = ?
                 """,
                 (
@@ -768,7 +768,7 @@ def upsert_facial_guest(payload):
                     photo_protected, consent_accepted, consent_version, consent_ip_address,
                     consent_user_agent, active
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 1)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, ?, ?, ?, TRUE)
                 """,
                 (
                     now,
@@ -795,7 +795,7 @@ def load_facial_guests():
             """
             SELECT public_id, worker_id, name, email, cpf, photo_protected, consent_accepted, consent_version, created_at, updated_at
             FROM facial_guests
-            WHERE active = 1 AND deleted_at IS NULL
+            WHERE active = TRUE AND deleted_at IS NULL
             ORDER BY name, id
             """
         ).fetchall()
@@ -808,7 +808,7 @@ def find_facial_guest_by_id(guest_id):
             """
             SELECT public_id, worker_id, name, email, cpf, photo_protected, consent_accepted, consent_version, created_at, updated_at
             FROM facial_guests
-            WHERE public_id = ? AND active = 1 AND deleted_at IS NULL
+            WHERE public_id = ? AND active = TRUE AND deleted_at IS NULL
             LIMIT 1
             """,
             (str(guest_id),),
