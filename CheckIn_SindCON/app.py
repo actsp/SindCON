@@ -108,6 +108,15 @@ def create_app(database_path=None, guest_db_path=None):
             return jsonify({"ok": False, "error": str(exc)}), 400
         except (DatabaseUnavailable, RuntimeError) as exc:
             return jsonify({"ok": False, "error": str(exc)}), 500
+        except Exception as exc:
+            current_app.logger.exception("Falha interna ao cadastrar facial")
+            return jsonify({
+                "ok": False,
+                "error": (
+                    "Falha interna ao salvar o cadastro facial. "
+                    f"Detalhe tecnico: {type(exc).__name__}: {exc}"
+                ),
+            }), 500
         return jsonify({"ok": True, **result}), 201 if result.get("created") else 200
 
     @app.post("/check-in")
