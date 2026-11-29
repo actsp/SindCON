@@ -711,7 +711,16 @@ def find_worker(email, cpf):
             """,
             (email, cpf_digits),
         ).fetchone()
-    return dict(row) if row else None
+    if not row:
+        return None
+    worker = dict(row)
+    # psycopg returns PostgreSQL TIME values as datetime.time objects, while
+    # the browser response must contain JSON-compatible strings.
+    for field in ("entry_time", "exit_time"):
+        value = worker.get(field)
+        if value is not None and hasattr(value, "isoformat"):
+            worker[field] = value.isoformat()
+    return worker
 
 
 def upsert_facial_guest(payload):
