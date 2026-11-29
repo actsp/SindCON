@@ -83,7 +83,7 @@ async function imageToDescriptor(imageSource) {
 async function loadGuestBase() {
   setFacialProgress(10, "carregando base facial.", "info");
   setFacialStatus("Carregando fotos cadastradas para reconhecimento facial...");
-  const response = await fetch("/facial-guests", { headers: { "Cache-Control": "no-cache" } });
+  const response = await fetch("facial-guests", { headers: { "Cache-Control": "no-cache" } });
   if (!response.ok) throw new Error("Nao foi possivel carregar a base facial.");
   const payload = await response.json();
   const guests = payload.guests || [];
@@ -153,7 +153,7 @@ async function recognizeFromImage(imageSource) {
   }
 
   setFacialProgress(78, "comparando com ACT_rec.py.", "info");
-  const matchResponse = await fetch("/facial-match", {
+  const matchResponse = await fetch("facial-match", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -175,7 +175,7 @@ async function recognizeFromImage(imageSource) {
   setFacialProgress(90, `rosto reconhecido: ${guest.name}.`, "success");
   setFacialStatus(`Rosto reconhecido: ${guest.name}. Atualizando registro...`, "success");
 
-  const checkinResponse = await fetch("/facial-check-in", {
+  const checkinResponse = await fetch("facial-check-in", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ guest_id: guest.id, confidence }),
