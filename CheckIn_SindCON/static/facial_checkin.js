@@ -84,8 +84,10 @@ async function loadGuestBase() {
   setFacialProgress(10, "carregando base facial.", "info");
   setFacialStatus("Carregando fotos cadastradas para reconhecimento facial...");
   const response = await fetch("facial-guests", { headers: { "Cache-Control": "no-cache" } });
-  if (!response.ok) throw new Error("Nao foi possivel carregar a base facial.");
-  const payload = await response.json();
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.error || `Nao foi possivel carregar a base facial (HTTP ${response.status}).`);
+  }
   const guests = payload.guests || [];
   const loaded = [];
   await loadModels();

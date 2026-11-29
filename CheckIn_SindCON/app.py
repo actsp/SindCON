@@ -178,7 +178,16 @@ def create_app(database_path=None, guest_db_path=None):
 
     @app.get("/facial-guests")
     def facial_guests():
-        guests = load_facial_guests()
+        try:
+            guests = load_facial_guests()
+        except DatabaseUnavailable as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 503
+        except Exception:
+            app.logger.exception("Falha ao carregar a base facial")
+            return jsonify({
+                "ok": False,
+                "error": "Falha interna ao consultar a base facial. Verifique os logs do Render e as migrations.",
+            }), 500
         return jsonify({"guests": guests, "guestCount": len(guests)})
 
     @app.post("/facial-match")
