@@ -857,6 +857,22 @@ http://localhost:5000/manifest.json
 http://localhost:5000/service-worker.js
 ```
 
+### ERP e CheckIn_SindCON no mesmo endereco
+
+O arquivo `wsgi.py` publica as duas aplicacoes Flask no mesmo servidor:
+
+- ERP: `http://localhost:5000/`
+- CheckIn: `http://localhost:5000/CheckIn_SindCON/`
+- Cadastro facial: `http://localhost:5000/CheckIn_SindCON/cadastro-facial`
+
+Para executar localmente com o mesmo comportamento do Render:
+
+```powershell
+.venv\Scripts\python.exe run_combined.py
+```
+
+No Render, o Docker utiliza `wsgi:app`, portanto o mesmo dominio pode atender o ERP e o CheckIn sem abrir uma segunda porta publica.
+
 ### Teste do semaforo operacional de manutencao
 
 Use a rota `/manutencao/ordens` e crie registros com os dados abaixo. Os exemplos consideram a data de teste `30/11/2026`.
